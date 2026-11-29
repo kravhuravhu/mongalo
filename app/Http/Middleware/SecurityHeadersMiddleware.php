@@ -82,6 +82,7 @@ class SecurityHeadersMiddleware
                 "https://www.google.com",
                 "https://static.cloudflareinsights.com",
                 "https://bloodwaterspirit.com",
+                "https://node26173-webtesting.jnb1.cloudlet.cloud"
             ]),
 
             "style-src"       => implode(' ', [
@@ -90,6 +91,7 @@ class SecurityHeadersMiddleware
                 "https://fonts.googleapis.com",
                 "https://cdnjs.cloudflare.com",
                 "https://bloodwaterspirit.com",
+                "https://node26173-webtesting.jnb1.cloudlet.cloud"
             ]),
 
             "font-src"        => implode(' ', [
@@ -97,6 +99,7 @@ class SecurityHeadersMiddleware
                 "data:",
                 "https://fonts.gstatic.com",
                 "https://cdnjs.cloudflare.com",
+                "https://node26173-webtesting.jnb1.cloudlet.cloud"
             ]),
 
             "img-src"         => implode(' ', [
@@ -108,6 +111,7 @@ class SecurityHeadersMiddleware
                 "https://www.google-analytics.com",
                 "https://www.googletagmanager.com",
                 "https://challenges.cloudflare.com",
+                "https://node26173-webtesting.jnb1.cloudlet.cloud"
             ]),
 
             // ─── `data:` here silences Turnstile's `data:,` probe ───
@@ -130,6 +134,7 @@ class SecurityHeadersMiddleware
                 "https://challenges.cloudflare.com",
                 "https://www.googletagmanager.com",
                 "https://www.google.com",
+                "https://node26173-webtesting.jnb1.cloudlet.cloud"
             ]),
 
             "frame-ancestors" => "'self'",

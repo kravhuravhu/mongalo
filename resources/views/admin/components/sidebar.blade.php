@@ -7,7 +7,7 @@
 
 <aside class="admin-sidebar">
     <a href="{{ route('admin.dashboard') }}" class="logo">
-        <img src="{{ secure_asset('images/blood_water_spirit_Logo-Photoroom.png') }}" alt="IN.iN Logo" class="logo-img">
+        <img src="{{ secure_asset('images/icons/in/icon.svg') }}" alt="iN Admin" class="logo-img">
         <span class="logo-admin">Admin Panel</span>
     </a>
 
@@ -92,7 +92,6 @@
             <i class="fas fa-cog"></i>
             <span>Settings</span>
         </a>
-
 
         {{-- ─── EXPORTS (Collapsible) ─── --}}
         <div class="nav-item nav-item--toggle" id="exportsToggle">

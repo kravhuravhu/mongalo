@@ -13,6 +13,7 @@ The ministry is branded around **iN** (iN Community today, possibly iN Church an
 | CTA link | `components/v160/cta-link.blade.php` | External link that opens the "coming soon" modal when its URL is empty |
 | CTA modal | `components/v160/cta-modal.blade.php` | Already included by `layouts/v160/app.blade.php` on every page |
 | CTA channels | `config/social.php` | WhatsApp, Instagram, Facebook, YouTube (values come from `.env`) |
+| Icon sets | `public/images/icons/<set>/` | Favicon and touch icon per brand. `am` is the default, `in` is iN Community |
 
 ## Theming
 
@@ -32,7 +33,8 @@ The page root sets the theme from config, so colours never live in CSS:
 3. **Controller.** Read `config('in.brands.church')` and pass it to the view as `$brand`.
 4. **View.** `resources/views/public/church/v160/index.blade.php`, using `@extends('layouts.v160.app')`, the root `<div>` above, `<x-v160.in-monogram>`, `<x-v160.cta-link>` and `<x-v160.in-footer>`.
 5. **CSS.** Load `in.css` first, then `public/css/v160/church.css` for the page-specific parts.
-6. **Home page.** Add a card or link to the new page if it should be discoverable.
+6. **Icon.** Add `public/images/icons/church/` with `icon.svg`, `favicon-32.png`, `favicon.ico` and `apple-touch-icon.png`, and set `'icon' => 'church'` in the config entry. The page picks it up with `@section('page-icon', $brand['icon'])`. Pages without that section use the `am` set.
+7. **Home page.** Add a card or link to the new page if it should be discoverable.
 
 ## CTA channels and the "coming soon" modal
 

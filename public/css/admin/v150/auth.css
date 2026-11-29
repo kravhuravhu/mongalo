@@ -426,6 +426,198 @@
     }
 }
 
+/* ─── ADMIN RESET PASSWORD ─── */
+.auth-reset-password {
+
+    & .login-container {
+        max-width: 460px;
+    }
+
+    /* EMAIL DISPLAY */
+    & .login-form input[readonly] {
+        background: var(--paper);
+        color: var(--muted);
+        cursor: not-allowed;
+        opacity: 0.85;
+    }
+
+    /* PASSWORD INPUT */
+    & .reset-password-group {
+
+        & .reset-password-input {
+            position: relative;
+            display: flex;
+            align-items: center;
+
+            & input {
+                padding-right: 52px;
+            }
+
+            & .reset-password-toggle {
+                position: absolute;
+                right: 12px;
+                top: 50%;
+                transform: translateY(-50%);
+                border: none;
+                background: transparent;
+                color: var(--muted);
+                font-size: 0.95rem;
+                padding: 8px;
+                cursor: pointer;
+                transition: color 0.3s ease;
+
+                &:hover {
+                    color: var(--gold);
+                }
+
+                &:focus-visible {
+                    outline: 2px solid var(--gold);
+                    outline-offset: 2px;
+                    border-radius: 4px;
+                }
+            }
+        }
+    }
+
+    /* PASSWORD STRENGTH */
+    & .reset-strength {
+        margin-top: 12px;
+
+        & .reset-strength__track {
+            height: 5px;
+            width: 100%;
+            background: var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 7px;
+
+            & #passwordStrengthBar {
+                height: 100%;
+                width: 0;
+                border-radius: 10px;
+                transition:
+                    width 0.3s ease,
+                    background 0.3s ease;
+            }
+        }
+
+        & #passwordStrengthText {
+            font-family: var(--font-sans);
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--muted);
+        }
+    }
+
+    /* PASSWORD HINT */
+    & .reset-password-hint {
+        display: block;
+        margin-top: 9px;
+        font-family: var(--font-sans);
+        font-size: 0.68rem;
+        color: var(--muted);
+        line-height: 1.6;
+    }
+
+    /* PASSWORD MATCH */
+    & .reset-password-match {
+        margin-top: 9px;
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 600;
+
+        &.success {
+            color: #28a745;
+        }
+
+        &.error {
+            color: #dc3545;
+        }
+
+        & i {
+            margin-right: 5px;
+        }
+    }
+
+    /* SUCCESS MESSAGE */
+    & .reset-success {
+        background: #d4edda;
+        color: #155724;
+        padding: 14px 18px;
+        border-radius: var(--radius-sm);
+        margin-bottom: 20px;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-left: 4px solid #28a745;
+
+        & i {
+            flex-shrink: 0;
+        }
+    }
+
+    /* SECURITY NOTE */
+    & .reset-security-note {
+        text-align: center;
+        margin-top: 20px;
+        font-family: var(--font-sans);
+        font-size: 0.7rem;
+        color: var(--muted);
+        opacity: 0.85;
+
+        & i {
+            color: var(--gold);
+            margin-right: 5px;
+        }
+    }
+
+    /* BACK TO LOGIN */
+    & .reset-back-link {
+        text-align: center;
+        margin-top: 18px;
+
+        & .forgot-password-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+    }
+
+    & .login-form .login-btn {
+        margin-top: 8px;
+    }
+}
+
+/* ─── RESET PASSWORD RESPONSIVE ─── */
+
+@media (max-width: 540px) {
+
+    .auth-reset-password .login-container {
+        padding: 32px 24px 28px;
+    }
+
+    .auth-reset-password .reset-password-hint {
+        font-size: 0.65rem;
+    }
+
+    .auth-reset-password .reset-security-note {
+        font-size: 0.65rem;
+    }
+}
+
+@media (max-width: 420px) {
+
+    .auth-reset-password .login-container {
+        padding: 24px 18px 22px;
+    }
+
+    .auth-reset-password .reset-password-group
+    .reset-password-input input {
+        padding-right: 46px;
+    }
+}
+
 /* ─── RESPONSIVE ─── */
 @media (max-width: 540px) {
     .auth-login .login-container {

@@ -21,17 +21,18 @@
             $pageType = trim($__env->yieldContent('meta_type')) ?: 'website';
             $pageRobots = trim($__env->yieldContent('meta_robots')) ?: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
             $pageKeywords = trim($__env->yieldContent('meta_keywords')) ?: $defaultKw;
+            $iconSet = preg_replace('/[^a-z0-9_-]/i', '', trim($__env->yieldContent('page-icon')) ?: 'am');
         @endphp
 
         <title>{{ $pageTitle }}</title>
-
+        
         <meta name="description" content="{{ $pageDescription }}">
         <meta name="keywords" content="{{ $pageKeywords }}">
         <meta name="robots" content="{{ $pageRobots }}">
         <meta name="author" content="Arthur Mongalo">
         <meta name="theme-color" content="#111827">
         <link rel="canonical" href="{{ $canonical }}">
-
+        
         {{-- ─── HREFLANG ─── --}}
         <link rel="alternate" hreflang="en-za" href="{{ $canonical }}">
         <link rel="alternate" hreflang="en" href="{{ $canonical }}">
@@ -44,38 +45,35 @@
         <meta property="og:description" content="{{ $pageDescription }}">
         <meta property="og:url" content="{{ $canonical }}">
         <meta property="og:image" content="{{ $pageImage }}">
-        <meta property="og:image:alt" content="{{ $siteName }} — {{ $siteTagline }}">
+        <meta property="og:image:alt" content="{{ $siteName }} | {{ $siteTagline }}">
         <meta property="og:locale" content="en_ZA">
-        
+
         {{-- ─── TWITTER / X ─── --}}
         <meta name="twitter:card" content="summary_large_image">
         <meta name="twitter:title" content="{{ $pageTitle }}">
         <meta name="twitter:description" content="{{ $pageDescription }}">
         <meta name="twitter:image" content="{{ $pageImage }}">
-        <meta name="twitter:image:alt" content="{{ $siteName }} — {{ $siteTagline }}">
-        
+        <meta name="twitter:image:alt" content="{{ $siteName }} | {{ $siteTagline }}">
+
         @if($twitterHandle)
             <meta name="twitter:site" content="{{ $twitterHandle }}">
             <meta name="twitter:creator" content="{{ $twitterHandle }}">
         @endif
 
         {{-- ─── FAVICON & MANIFEST ─── --}}
-        <link rel="icon" type="image/png" href="{{ config('seo.logo') }}">
-        <link rel="icon" type="image/png" sizes="32x32" href="{{ config('seo.logo') }}">
-        <link rel="icon" type="image/png" sizes="16x16" href="{{ config('seo.logo') }}">
-        <link rel="shortcut icon" href="{{ config('seo.logo') }}">
-        <link rel="mask-icon" href="{{ config('seo.logo') }}" color="#111827">
-        <link rel="apple-touch-icon" href="{{ config('seo.logo') }}">
-        
+        <link rel="icon" type="image/svg+xml" href="{{ secure_asset('images/icons/' . $iconSet . '/icon.svg') }}">
+        <link rel="icon" type="image/png" sizes="32x32" href="{{ secure_asset('images/icons/' . $iconSet . '/favicon-32.png') }}">
+        <link rel="shortcut icon" href="{{ secure_asset('images/icons/' . $iconSet . '/favicon.ico') }}">
+        <link rel="apple-touch-icon" href="{{ secure_asset('images/icons/' . $iconSet . '/apple-touch-icon.png') }}">
         {{-- ─── PERFORMANCE HINTS ─── --}}
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link rel="preconnect" href="https://cdnjs.cloudflare.com">
         <link rel="dns-prefetch" href="https://images.unsplash.com">
         <link rel="dns-prefetch" href="https://www.google-analytics.com">
-        
+
         <!-- Google Fonts -->
-        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Roboto:wght@300;400;500;700&family=Cormorant+SC:wght@500;600;700&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Roboto:wght@300;400;500;700&family=Cormorant+SC:wght@500;600;700&family=Marcellus+SC&display=swap" rel="stylesheet" />
         
         <!-- Font Awesome -->
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" />
@@ -90,10 +88,10 @@
 
         {{-- ─── SITE-WIDE JSON-LD ─── --}}
         @include('components.v160.seo-schema')
-        
+
         {{-- ─── PER-PAGE JSON-LD ─── --}}
         @stack('schema')
-        
+
         {{-- ─── GOOGLE ANALYTICS 4 ─── --}}
         @if(config('seo.ga_id'))
             <script async src="https://www.googletagmanager.com/gtag/js?id={{ config('seo.ga_id') }}"></script>
@@ -115,7 +113,7 @@
                 <span class="app-loader__text">Loading...</span>
             </div>
         </div>
-        
+
         {{-- ─── FLASH MESSAGES ─── --}}
         @if(session('success'))
             <div class="flash-toast flash-toast--success" id="flashToast" data-auto-dismiss="8000" role="alert">
@@ -188,7 +186,7 @@
 
         {{-- ─── CTA COMING-SOON MODAL ─── --}}
         @include('components.v160.cta-modal')
-        
+
         <!-- ─── MAIN JS ─── -->
         <script src="{{ secure_asset('js/v160/app.js') }}"></script>
         @stack('scripts')
@@ -243,7 +241,7 @@
                         }, remaining);
                     });
                 }
-                
+
                 // ─── FORM SUBMIT WITH BLUR OVERLAY ───
                 document.querySelectorAll('.form-loading').forEach(function(form) {
                     form.addEventListener('submit', function() {

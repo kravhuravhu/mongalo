@@ -5,13 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <!-- Icon -->
-    <link rel="icon" type="image/png" href="{{ config('seo.logo') }}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ config('seo.logo') }}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ config('seo.logo') }}">
-    <link rel="shortcut icon" href="{{ config('seo.logo') }}">
-    <link rel="mask-icon" href="{{ config('seo.logo') }}" color="#0A1F33">
-    <link rel="apple-touch-icon" href="{{ config('seo.logo') }}">
-
+    <link rel="icon" type="image/svg+xml" href="{{ secure_asset('images/icons/in/icon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ secure_asset('images/icons/in/favicon-32.png') }}">
+    <link rel="shortcut icon" href="{{ secure_asset('images/icons/in/favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ secure_asset('images/icons/in/apple-touch-icon.png') }}">
+    
     <!-- Title -->
     <title>@yield('title', 'Admin | ' . env('PROJECT_NAME', 'IN.iN'))</title>
 
@@ -163,7 +161,6 @@
     .password-modal-overlay--visible {
         opacity: 1;
     }
-
     .password-modal {
         background: var(--surface);
         border-radius: var(--radius-lg);
@@ -174,11 +171,9 @@
         transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
         overflow: hidden;
     }
-
     .password-modal--visible {
         transform: scale(1) translateY(0);
     }
-
     .password-modal__header {
         display: flex;
         justify-content: space-between;
@@ -187,7 +182,6 @@
         border-bottom: 1px solid var(--border);
         background: var(--paper);
     }
-
     .password-modal__title {
         font-family: var(--font-display);
         font-weight: 700;
@@ -198,11 +192,9 @@
         align-items: center;
         gap: 10px;
     }
-
     .password-modal__title i {
         color: var(--gold);
     }
-
     .password-modal__close {
         background: none;
         border: none;
@@ -213,20 +205,16 @@
         transition: all 0.3s ease;
         line-height: 1;
     }
-
     .password-modal__close:hover {
         color: var(--ink);
         transform: rotate(90deg);
     }
-
     .password-modal__body {
         padding: 28px 28px 20px;
     }
-
     .password-modal__group {
         margin-bottom: 18px;
     }
-
     .password-modal__group label {
         display: block;
         font-family: var(--font-sans);
@@ -237,12 +225,10 @@
         color: var(--muted);
         margin-bottom: 6px;
     }
-
     .password-modal__group label .required {
         color: #dc3545;
         margin-left: 2px;
     }
-
     .password-modal__group input {
         width: 100%;
         padding: 12px 16px;
@@ -255,21 +241,17 @@
         color: var(--ink);
         min-height: 48px;
     }
-
     .password-modal__group input:focus {
         outline: none;
         border-color: var(--gold);
         box-shadow: 0 0 0 4px var(--gold-dim);
     }
-
     .password-modal__group input.error {
         border-color: #dc3545;
     }
-
     .password-modal__group input.error:focus {
         box-shadow: 0 0 0 4px rgba(220, 53, 69, 0.15);
     }
-
     .password-modal__error {
         display: block;
         font-size: 0.75rem;
@@ -277,14 +259,12 @@
         margin-top: 6px;
         min-height: 18px;
     }
-
     .password-modal__help {
         display: block;
         font-size: 0.75rem;
         color: var(--muted);
         margin-top: 4px;
     }
-
     .password-modal__footer {
         display: flex;
         gap: 12px;
@@ -292,17 +272,14 @@
         border-top: 1px solid var(--border);
         background: var(--paper);
     }
-
     .password-modal__footer .btn {
         flex: 1;
         justify-content: center;
         min-height: 46px;
     }
-
     #passwordModalMessage {
         margin-top: 8px;
     }
-
     .password-modal__success {
         background: #d4edda;
         color: #155724;
@@ -314,7 +291,6 @@
         font-size: 0.85rem;
         border-left: 4px solid #28a745;
     }
-
     .password-modal__error-msg {
         background: #f8d7da;
         color: #721c24;
@@ -326,25 +302,20 @@
         font-size: 0.85rem;
         border-left: 4px solid #dc3545;
     }
-
     @media (max-width: 540px) {
         .password-modal {
             border-radius: var(--radius);
         }
-
         .password-modal__header {
             padding: 16px 20px;
         }
-
         .password-modal__body {
             padding: 20px 20px 16px;
         }
-
         .password-modal__footer {
             padding: 12px 20px 20px;
             flex-direction: column;
         }
-
         .password-modal__footer .btn {
             width: 100%;
         }
@@ -363,7 +334,7 @@
         const passwordBtnText = document.getElementById('passwordBtnText');
         const passwordBtnLoader = document.getElementById('passwordBtnLoader');
         const passwordMessage = document.getElementById('passwordModalMessage');
-
+        
         // ─── SHOW MODAL ───
         if (passwordLink) {
             passwordLink.addEventListener('click', function(e) {
@@ -416,7 +387,7 @@
                 closePasswordModal();
             }
         });
-
+        
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape' && passwordModal.style.display === 'flex') {
                 closePasswordModal();
@@ -434,12 +405,13 @@
                 document.querySelectorAll('.password-modal__error').forEach(function(el) {
                     el.textContent = '';
                 });
+
                 passwordMessage.innerHTML = '';
 
                 passwordSubmit.disabled = true;
                 passwordBtnText.style.display = 'none';
                 passwordBtnLoader.style.display = 'inline';
-
+                
                 const formData = new FormData(this);
 
                 fetch('{{ route("admin.change-password") }}', {
@@ -539,8 +511,8 @@
         // ─── SIDEBAR TOGGLE ───
         const sidebarToggle = document.getElementById('sidebarToggle');
         const sidebar = document.querySelector('.admin-sidebar');
+        
         const sidebarOverlay = document.getElementById('sidebarOverlay');
-
         if (sidebarToggle && sidebar && sidebarOverlay) {
             sidebarToggle.addEventListener('click', function() {
                 sidebar.classList.toggle('admin-sidebar--open');
