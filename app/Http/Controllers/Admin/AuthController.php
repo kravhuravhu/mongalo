@@ -158,4 +158,90 @@ class AuthController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Display admin password reset form
+     */
+    public function showResetForm(Request $request, string $token)
+    {
+        return view('admin.auth.reset-password', [
+            'token' => $token,
+            'email' => $request->query('email'),
+        ]);
+    }
+
+    /**
+     * Process admin password reset
+     */
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'token' => 'required|string',
+            'email' => 'required|email|exists:admins,email',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        // Retrieve stored reset token
+        $resetRecord = \Illuminate\Support\Facades\DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->first();
+
+        // Verify token exists
+        if (!$resetRecord) {
+            return back()->withErrors([
+                'email' => 'Invalid or expired password reset link.',
+            ]);
+        }
+
+        // Check token expiration (60 minutes)
+        if (
+            !$resetRecord->created_at ||
+            \Illuminate\Support\Carbon::parse($resetRecord->created_at)
+                ->lt(now()->subMinutes(60))
+        ) {
+            \Illuminate\Support\Facades\DB::table('password_reset_tokens')
+                ->where('email', $request->email)
+                ->delete();
+
+            return back()->withErrors([
+                'email' => 'Your password reset link has expired. Please request a new one.',
+            ]);
+        }
+
+        // Verify the original token against its stored hash
+        if (!Hash::check($request->token, $resetRecord->token)) {
+            return back()->withErrors([
+                'email' => 'Invalid or expired password reset link.',
+            ]);
+        }
+
+        // Find admin
+        $admin = Admin::where('email', $request->email)->first();
+
+        if (!$admin) {
+            return back()->withErrors([
+                'email' => 'Admin account not found.',
+            ]);
+        }
+
+        // Update password
+        $admin->update([
+            'password' => Hash::make($request->password),
+        ]);
+
+        // Delete used reset token
+        \Illuminate\Support\Facades\DB::table('password_reset_tokens')
+            ->where('email', $request->email)
+            ->delete();
+
+        Log::info('Admin password successfully reset', [
+            'admin_id' => $admin->id,
+            'email' => $admin->email,
+            'ip' => $request->ip(),
+        ]);
+
+        return redirect()
+            ->route('admin.login')
+            ->with('status', 'Your password has been reset successfully. You can now log in.');
+    }
 }

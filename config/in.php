@@ -18,6 +18,7 @@ return [
             'name' => 'iN Community',
             'slug' => 'community',
             'route' => 'community',
+            'icon' => 'in',
             'tagline' => 'Blood · Water · Spirit',
             'quote' => 'A movement of faith built on immersion and indwelling. Baptising, praying and equipping believers for a deeper walk and a greater impact.',
             'theme' => [
@@ -49,6 +50,7 @@ return [
         |     'name' => 'iN Church',
         |     'slug' => 'church',
         |     'route' => 'church',
+        |     'icon' => 'church',
         |     'tagline' => '...',
         |     'quote' => '...',
         |     'theme' => ['bg' => '#...', 'surface' => '#...', 'accent' => '#...', 'accent_hover' => '#...', 'accent_soft' => '#...', 'accent_text' => '#...'],

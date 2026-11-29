@@ -6,6 +6,8 @@
 
 @section('page-class', 'page-community')
 
+@section('page-icon', $brand['icon'])
+
 @push('styles')
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ secure_asset('css/v160/in.css') }}">
@@ -55,7 +57,6 @@
                         <a href="{{ $brand['cta']['secondary']['href'] }}" class="in__btn in__btn--ghost">{{ $brand['cta']['secondary']['label'] }}</a>
                     </div>
                 </div>
-                
                 {{-- ─── RIGHT: DOWNLOADABLE POSTER ─── --}}
                 <div class="in__hero-poster">
                     <div class="in__poster-wrap" id="inPosterWrap">
@@ -85,7 +86,7 @@
                 </div>
             </div>
         </section>
-        
+
         {{-- ─── SECTION 2: PROGRAMS ─── --}}
         <section class="in__programs" id="programs">
             <div class="in__programs-head">
@@ -151,7 +152,7 @@
                 <a href="{{ route('invite') }}" class="in__btn in__btn--primary">Send an invitation</a>
             </div>
         </section>
-        
+
         {{-- ─── REGISTER MODAL ─── --}}
         <div class="in__modal" id="inRegisterModal" aria-hidden="true">
             <div class="in__modal-wrap">
@@ -245,7 +246,7 @@
                 </div>
             </div>
         </div>
-        
+
         {{-- ─── FOOTER ─── --}}
         <x-v160.in-footer :brand="$brand" :gatherings="$gatherings">
             @include('public.community.v160.partials.banner')

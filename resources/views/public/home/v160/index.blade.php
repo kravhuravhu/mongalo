@@ -14,7 +14,7 @@
     <div class="home" id="home">
         {{-- ─── BACKGROUND ─── --}}
         <div class="home__bg">
-            <img src="https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=1920&q=80" alt="Worship crowd with raised hands" class="home__bg-img">
+            <img src="images/photo-1438232992991-995b7058bbb3.avif" alt="Worship crowd with raised hands" class="home__bg-img">
             <div class="home__bg-gradient"></div>
             <div class="home__bg-glow"></div>
             <div class="home__bg-vignette"></div>
@@ -39,7 +39,7 @@
             <div class="home__grid">
                 {{-- ─── CARD 1: MY STORY ─── --}}
                 <a href="{{ route('about') }}" class="home__card home__card--story home__reveal">
-                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=900&q=80" alt="Portrait of Arthur Mongalo" class="home__card-img">
+                    <img src="images/arthur-mongalo-landscape.jpg" alt="Portrait of Arthur Mongalo" class="home__card-img">
                     <div class="home__card-shade"></div>
                     <div class="home__card-sweep"></div>
                     <div class="home__card-top">
@@ -56,7 +56,7 @@
                 </a>
                 {{-- ─── CARD 2: MY BOOKS ─── --}}
                 <a href="{{ route('books.index') }}" class="home__card home__card--books home__reveal">
-                    <img src="https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&w=900&q=80" alt="Open book over misty mountains" class="home__card-img">
+                    <img src="images/photo-1541963463532-d68292c34b19.avif" alt="Open book over misty mountains" class="home__card-img">
                     <div class="home__card-shade"></div>
                     <div class="home__card-sweep"></div>
                     <div class="home__card-top">
@@ -77,7 +77,7 @@
                 </a>
                 {{-- ─── CARD 3: iN COMMUNITY ─── --}}
                 <a href="{{ route('community') }}" class="home__card home__card--community home__reveal">
-                    <img src="https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=900&q=80" alt="Worshippers in red light" class="home__card-img">
+                    <img src="images/in-community-C8kj_ai6.jpg" alt="Worshippers in red light" class="home__card-img">
                     <div class="home__card-shade"></div>
                     <div class="home__card-sweep"></div>
                     <div class="home__card-top">

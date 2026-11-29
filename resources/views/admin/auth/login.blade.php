@@ -19,7 +19,10 @@
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/auth.css') }}">
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ config('seo.logo') }}" />
+    <link rel="icon" type="image/svg+xml" href="{{ secure_asset('images/icons/in/icon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ secure_asset('images/icons/in/favicon-32.png') }}">
+    <link rel="shortcut icon" href="{{ secure_asset('images/icons/in/favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ secure_asset('images/icons/in/apple-touch-icon.png') }}">
 </head>
 <body class="auth-login">
 
@@ -34,7 +37,7 @@
 
 <div class="login-container" id="loginContainer" style="display: none;">
     <div class="login-logo">
-        <img src="{{ secure_asset('images/blood_water_spirit_Logo-Photoroom.png') }}" alt="Blood Water Spirit Logo" class="login-logo-img">
+        <img src="{{ secure_asset('images/icons/in/icon.svg') }}" alt="iN Admin" class="login-logo-img">
         <span class="login-logo-admin">Admin</span>
     </div>
 
@@ -169,7 +172,7 @@
         const forgotClose = document.getElementById('forgotPasswordClose');
         const forgotCancel = document.getElementById('forgotPasswordCancel');
         const forgotForm = document.getElementById('forgotPasswordForm');
-
+        
         if (forgotPasswordLink) {
             forgotPasswordLink.addEventListener('click', function(e) {
                 e.preventDefault();
@@ -198,8 +201,9 @@
         }
 
         if (forgotClose) forgotClose.addEventListener('click', closeForgotModal);
+        
         if (forgotCancel) forgotCancel.addEventListener('click', closeForgotModal);
-
+        
         forgotModal.addEventListener('click', function(e) {
             if (e.target === this) closeForgotModal();
         });
@@ -213,7 +217,6 @@
         if (forgotForm) {
             forgotForm.addEventListener('submit', function(e) {
                 e.preventDefault();
-                
                 const submitBtn = document.getElementById('forgotPasswordSubmit');
                 const btnText = document.getElementById('forgotPasswordBtnText');
                 const btnLoader = document.getElementById('forgotPasswordBtnLoader');
@@ -224,7 +227,7 @@
                 btnText.style.display = 'none';
                 btnLoader.style.display = 'inline';
                 messageDiv.innerHTML = '';
-                
+
                 const formData = new FormData(this);
                 
                 fetch('{{ route("admin.forgot-password") }}', {
