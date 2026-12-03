@@ -27,19 +27,16 @@ class CommunityController extends Controller
                     });
             })
             ->get();
-        
+
         // ─── ONE PROGRAM PER EVENT, WITH ITS NEXT DATES ───
         $programs = $events->map(function ($event) use ($today) {
-            
             $occurrences = $event->occurrencesFrom($today, 8);
-            
             if (empty($occurrences)) {
                 return null;
             }
-
             return [
-                'event' => $event,
-                'next' => $occurrences[0],
+                'event'       => $event,
+                'next'        => $occurrences[0],
                 'occurrences' => $occurrences,
             ];
         })
@@ -47,10 +44,8 @@ class CommunityController extends Controller
             ->sortBy(fn ($program) => $program['next']->format('Y-m-d') . ' ' . ($program['event']->time ?: '00:00'))
             ->values();
 
-        // ─── HERO POSTER: NEXT EVENT THAT HAS ONE ───
         $posterProgram = $programs->first(fn ($program) => (bool) $program['event']->poster_image);
-        
-        // ─── TABS: PINNED CATEGORIES + ANY CATEGORY WITH EVENTS ───
+
         $tabs = collect($brand['event_categories'])->filter(function ($category, $key) use ($programs) {
             return ($category['pinned'] ?? false)
                 || $programs->contains(fn ($program) => $program['event']->category === $key);
@@ -60,7 +55,40 @@ class CommunityController extends Controller
         if ($category !== 'all' && $category !== 'invite' && !$tabs->has($category)) {
             $category = 'all';
         }
-        
-        return view('public.community.v160.index', compact('brand', 'programs', 'posterProgram', 'tabs', 'category'));
+
+        // ─── PAST EVENTS (ARCHIVE) ───
+        $pastEvents = Event::where(function ($q) use ($today) {
+                $q->where('is_past', true)
+                  ->orWhere(function ($q2) use ($today) {
+                      $q2->where(function ($r) {
+                              $r->whereNull('recurrence')->orWhere('recurrence', 'none');
+                          })
+                         ->where('date', '<', $today);
+                  });
+            })
+            ->orderBy('date', 'desc')
+            ->limit(30)
+            ->get();
+
+        $pastPrograms = $pastEvents->map(function ($event) {
+            $start = $event->date->copy()->startOfDay();
+            $last  = ($event->is_recurring && $event->recurrence_ends_on)
+                ? $event->recurrence_ends_on->copy()->startOfDay()
+                : $start;
+
+            return ['event' => $event, 'last' => $last];
+        });
+
+        $pastTotal = $pastPrograms->count();
+
+        return view('public.community.v160.index', compact(
+            'brand',
+            'programs',
+            'posterProgram',
+            'tabs',
+            'category',
+            'pastPrograms',
+            'pastTotal'
+        ));
     }
 }

@@ -188,7 +188,7 @@
                             <div class="about__hero-portrait-col">
                                 <div class="about__portrait">
                                     <div class="about__portrait-inner">
-                                        <img src="images/download.png" alt="Arthur Mongalo portrait" class="about__portrait-img">
+                                        <img src="images/am_1230912809282342903nv.png" alt="Arthur Mongalo portrait" class="about__portrait-img">
                                     </div>
                                     <div class="about__portrait-badge">Pastor &amp; Author</div>
                                 </div>
@@ -239,7 +239,7 @@
             <div class="about__divider"></div>
 
             {{-- ─── VIDEO SECTION (cinematic) ─── --}}
-            <section class="about__film about__film--cinematic about__reveal" id="film">
+            <!-- <section class="about__film about__film--cinematic about__reveal" id="film">
                 <div class="about__film-head">
                     <span class="about__film-tag">
                         <span class="about__film-rec"></span>
@@ -270,7 +270,7 @@
                 <p class="about__film-caption">Concept film · Captioned and silent · A longer narrated edition is planned.</p>
             </section>
 
-            <div class="about__divider"></div>
+            <div class="about__divider"></div> -->
 
             {{-- ─── TABS ─── --}}
             <section class="about__tabs">
