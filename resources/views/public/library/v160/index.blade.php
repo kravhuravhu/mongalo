@@ -61,6 +61,7 @@
                 </div>
                 <div class="library__title-row {{ $tab === 'resources' ? 'is-active' : '' }}" data-for="resources">
                     <h1 class="library__title library__reveal" style="animation-delay: 200ms;">The Free Library</h1>
+                    <p class="library__title-note library__reveal" style="animation-delay: 260ms;"></p>
                 </div>
             </section>
             {{-- ─── TABS ─── --}}
