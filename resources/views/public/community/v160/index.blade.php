@@ -31,6 +31,8 @@
         
         {{-- ─── SECTION 1: HERO ─── --}}
         <section class="in__hero">
+            {{-- HERO BACKGROUND IMAGE --}}
+            <img src="{{ secure_asset('images/photo-1741963463532-d6829ghjty567.jpg') }}" alt="" class="in__hero-background" aria-hidden="true">
             <header class="in__hero-header">
                 <a href="{{ route('home') }}" class="in__back"><span>&larr;</span> Back to Home</a>
                 <nav class="in__nav">
@@ -39,12 +41,6 @@
                     <a href="#gatherings">Gatherings</a>
                 </nav>
             </header>
-            <div class="in__hills">
-                <svg viewBox="0 0 1440 320" fill="none" preserveAspectRatio="none" aria-hidden="true">
-                    <path fill="#120508" d="M0,192L48,181.3C96,171,192,149,288,160C384,171,480,213,576,202.7C672,192,768,128,864,122.7C960,117,1056,171,1152,186.7C1248,203,1344,181,1392,170.7L1440,160L1440,320L0,320Z"></path>
-                    <path fill="#0d0406" opacity="0.6" d="M0,256L60,240C120,224,240,192,360,197.3C480,203,600,245,720,240C840,235,960,181,1080,170.7C1200,160,1320,192,1380,208L1440,224L1440,320L0,320Z"></path>
-                </svg>
-            </div>
             <div class="in__hero-grid">
                 {{-- ─── LEFT: MONOGRAM TOP, CTAs BOTTOM-LEFT ─── --}}
                 <div class="in__hero-main">
@@ -58,7 +54,7 @@
                     </div>
                 </div>
                 {{-- ─── RIGHT: DOWNLOADABLE POSTER ─── --}}
-                <div class="in__hero-poster">
+                <!-- <div class="in__hero-poster">
                     <div class="in__poster-wrap" id="inPosterWrap">
                         <div class="in__poster" id="inPoster">
                             <div class="in__poster-frame">
@@ -83,7 +79,7 @@
                             </div>
                         </div>
                     </div>
-                </div>
+                </div> -->
             </div>
         </section>
 
