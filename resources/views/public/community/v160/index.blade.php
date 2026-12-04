@@ -9,7 +9,9 @@
 @section('page-icon', $brand['icon'])
 
 @push('styles')
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ secure_asset('css/v160/in.css') }}">
     <link rel="stylesheet" href="{{ secure_asset('css/v160/community.css') }}">
 @endpush
@@ -28,10 +30,9 @@
     <div class="in in--community"
         data-initial-cat="{{ $category }}"
         style="--in-bg: {{ $theme['bg'] }}; --in-surface: {{ $theme['surface'] }}; --in-accent: {{ $theme['accent'] }}; --in-accent-hover: {{ $theme['accent_hover'] }}; --in-accent-soft: {{ $theme['accent_soft'] }}; --in-accent-text: {{ $theme['accent_text'] }};">
-        
+
         {{-- ─── SECTION 1: HERO ─── --}}
         <section class="in__hero">
-            {{-- HERO BACKGROUND IMAGE --}}
             <img src="{{ secure_asset('images/photo-1741963463532-d6829ghjty567.jpg') }}" alt="" class="in__hero-background" aria-hidden="true">
             <header class="in__hero-header">
                 <a href="{{ route('home') }}" class="in__back"><span>&larr;</span> Back to Home</a>
@@ -41,45 +42,20 @@
                     <a href="#gatherings">Gatherings</a>
                 </nav>
             </header>
+
             <div class="in__hero-grid">
-                {{-- ─── LEFT: MONOGRAM TOP, CTAs BOTTOM-LEFT ─── --}}
                 <div class="in__hero-main">
-                    <div class="in__hero-brand">
-                        <span class="in__tagline">{{ $brand['tagline'] }}</span>
+                    <div class="in__hero-bottom">
                         <x-v160.in-monogram size="lg" />
-                    </div>
-                    <div class="in__hero-actions">
-                        <x-v160.cta-link :channel="$brand['cta']['primary']['channel']" class="in__btn in__btn--primary">{{ $brand['cta']['primary']['label'] }}</x-v160.cta-link>
-                        <a href="{{ $brand['cta']['secondary']['href'] }}" class="in__btn in__btn--ghost">{{ $brand['cta']['secondary']['label'] }}</a>
-                    </div>
-                </div>
-                {{-- ─── RIGHT: DOWNLOADABLE POSTER ─── --}}
-                <!-- <div class="in__hero-poster">
-                    <div class="in__poster-wrap" id="inPosterWrap">
-                        <div class="in__poster" id="inPoster">
-                            <div class="in__poster-frame">
-                                <img src="{{ $posterEvent ? $posterEvent->poster_url : 'https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=900&q=80' }}"
-                                    alt="{{ $posterEvent ? $posterEvent->title . ' poster' : 'Worship crowd' }}" class="in__poster-img">
-                                @unless($posterEvent)
-                                    <div class="in__poster-soon"><span>Next poster coming soon</span></div>
-                                @endunless
-                            </div>
-                            <div class="in__poster-caption">
-                                @if($posterEvent)
-                                    <span class="in__poster-kicker">Upcoming {{ $posterEvent->category_label }}</span>
-                                    <h3 class="in__poster-title">{{ $posterEvent->title }}</h3>
-                                    <p class="in__poster-meta">{{ $posterNext->format('j F Y') }}@if($posterTime) &middot; {{ $posterTime }}@endif @if($posterEvent->location) &middot; {{ $posterEvent->location }}@endif</p>
-                                    <a href="{{ $posterEvent->poster_url }}" class="in__poster-download" download="{{ $posterEvent->slug }}-poster.{{ pathinfo($posterEvent->poster_image, PATHINFO_EXTENSION) }}">
-                                        <i class="fa-solid fa-download" aria-hidden="true"></i> Download poster
-                                    </a>
-                                @else
-                                    <span class="in__poster-kicker">Stay tuned</span>
-                                    <h3 class="in__poster-title">The next gathering is on its way</h3>
-                                @endif
-                            </div>
+
+                        <span class="in__tagline">{{ $brand['tagline'] }}</span>
+
+                        <div class="in__hero-actions">
+                            <x-v160.cta-link :channel="$brand['cta']['primary']['channel']" class="in__btn in__btn--primary">{{ $brand['cta']['primary']['label'] }}</x-v160.cta-link>
+                            <a href="{{ $brand['cta']['secondary']['href'] }}" class="in__btn in__btn--ghost">{{ $brand['cta']['secondary']['label'] }}</a>
                         </div>
                     </div>
-                </div> -->
+                </div>
             </div>
         </section>
 
@@ -89,6 +65,7 @@
                 <span class="in__kicker">Life Together</span>
                 <h2 class="in__programs-title">Programs</h2>
             </div>
+
             <div class="in__tabs" role="tablist">
                 <button type="button" class="in__tab {{ $category === 'all' ? 'is-active' : '' }}" data-cat="all" role="tab">
                     <span>01</span>All Events
@@ -102,6 +79,7 @@
                     <span>{{ str_pad($tabs->count() + 2, 2, '0', STR_PAD_LEFT) }}</span>Invite Arthur to your Events
                 </button>
             </div>
+
             <div class="in__rows {{ $category === 'invite' ? 'is-hidden' : '' }}" id="inRows">
                 @foreach($programs as $program)
                     @php
@@ -142,12 +120,117 @@
                 @endforeach
                 <p class="in__empty is-hidden" id="inEmpty">Nothing scheduled here yet. Check back soon.</p>
             </div>
+
             <div class="in__invite {{ $category === 'invite' ? '' : 'is-hidden' }}" id="inInvite">
                 <h3>Invite Arthur to your events</h3>
                 <p>Hosting a conference, church service, youth gathering or book launch? Send an invitation and we will get back to you.</p>
                 <a href="{{ route('invite') }}" class="in__btn in__btn--primary">Send an invitation</a>
             </div>
         </section>
+
+        {{-- ─── SECTION 3: PAST EVENTS (COMPACT ARCHIVE STRIP) ─── --}}
+        @if($pastPrograms->isNotEmpty())
+        <section class="in__past" id="archive" aria-labelledby="pastHeading">
+            <header class="in__past-head">
+                <div>
+                    <span class="in__kicker">Archive</span>
+                    <h2 class="in__past-title" id="pastHeading">
+                        Previous <em>{{ $pastTotal }}</em>
+                    </h2>
+                </div>
+                @if($pastTotal > 6)
+                    <button type="button" class="in__past-toggle" id="inPastToggle"
+                            aria-controls="inPastStrip" aria-expanded="false">
+                        <span class="in__past-toggle-label">View all</span>
+                        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                    </button>
+                @endif
+            </header>
+
+            <div class="in__past-strip" id="inPastStrip" data-total="{{ $pastTotal }}">
+                @foreach($pastPrograms as $i => $program)
+                    @php $e = $program['event']; @endphp
+                    <button type="button"
+                            class="in__past-card {{ $i >= 6 ? 'in__past-card--extra' : '' }}"
+                            data-archive-open
+                            data-title="{{ $e->title }}"
+                            data-cat="{{ $e->category_label }}"
+                            data-date="{{ $program['last']->format('l, j F Y') }}"
+                            data-location="{{ $e->location }}"
+                            data-desc="{{ $e->description }}"
+                            data-poster="{{ $e->poster_url }}"
+                            data-slug="{{ $e->slug }}"
+                            aria-label="View details for {{ $e->title }}">
+
+                        <div class="in__past-card-media {{ $e->poster_url ? '' : 'in__past-card-media--noimg' }}">
+                            @if($e->poster_url)
+                                <img src="{{ $e->poster_url }}" alt="" loading="lazy">
+                            @else
+                                <span class="in__past-card-fallback" aria-hidden="true">
+                                    {{ strtoupper(mb_substr($e->title, 0, 1)) }}
+                                </span>
+                            @endif
+                            <time class="in__past-card-date" datetime="{{ $program['last']->toDateString() }}">
+                                {{ $program['last']->format('M') }}<b>{{ $program['last']->format('j') }}</b>
+                            </time>
+                        </div>
+
+                        <div class="in__past-card-body">
+                            <span class="in__past-card-cat">{{ $e->category_label }}</span>
+                            <h3 class="in__past-card-title">{{ $e->title }}</h3>
+                            @if($e->location)
+                                <span class="in__past-card-loc">{{ $e->location }}</span>
+                            @endif
+                        </div>
+                    </button>
+                @endforeach
+            </div>
+        </section>
+        @endif
+
+        {{-- ─── ARCHIVE EVENT MODAL ─── --}}
+        <div class="in__archive-modal" id="inArchiveModal" aria-hidden="true">
+            <div class="in__archive-wrap">
+                <button type="button" class="in__archive-close" data-archive-close aria-label="Close">
+                    &times;
+                </button>
+
+                <div class="in__archive-card" role="dialog" aria-modal="true" aria-labelledby="inArchiveTitle">
+                    <div class="in__archive-media" id="inArchiveMedia">
+                        <img id="inArchiveImg" src="" alt="" hidden>
+                        <span class="in__archive-fallback" id="inArchiveFallback" aria-hidden="true"></span>
+                        <span class="in__archive-badge">Past Event</span>
+                    </div>
+
+                    <div class="in__archive-body">
+                        <span class="in__archive-cat" id="inArchiveCat"></span>
+                        <h3 class="in__archive-title" id="inArchiveTitle"></h3>
+
+                        <dl class="in__archive-meta">
+                            <div>
+                                <dt>When</dt>
+                                <dd id="inArchiveDate"></dd>
+                            </div>
+                            <div id="inArchiveLocRow" hidden>
+                                <dt>Where</dt>
+                                <dd id="inArchiveLoc"></dd>
+                            </div>
+                        </dl>
+
+                        <p class="in__archive-desc" id="inArchiveDesc" hidden></p>
+
+                        <div class="in__archive-actions">
+                            <a href="{{ route('community') }}#programs" class="in__btn in__btn--primary" id="inArchiveNextCta">
+                                See what's coming up
+                            </a>
+                            <button type="button" class="in__archive-dismiss" data-archive-close>
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         {{-- ─── REGISTER MODAL ─── --}}
         <div class="in__modal" id="inRegisterModal" aria-hidden="true">
@@ -179,7 +262,6 @@
                         </div>
                     </div>
                     <div class="in__modal-form">
-                        {{-- ─── FORM STATE ─── --}}
                         <div id="inRegFormView">
                             <h3 class="in__modal-heading">Register Now</h3>
                             <form id="inRegForm" class="in__form" method="POST" action="{{ route('events.register') }}">
@@ -213,7 +295,6 @@
                                 </div>
                             </form>
                         </div>
-                        {{-- ─── SUCCESS STATE ─── --}}
                         <div id="inRegSuccessView" hidden>
                             <span class="in__success-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                             <h3 class="in__modal-heading">You are registered</h3>

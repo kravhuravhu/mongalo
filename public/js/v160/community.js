@@ -1,16 +1,16 @@
 // ─── iN COMMUNITY PAGE ───
 document.addEventListener('DOMContentLoaded', function() {
     const root = document.querySelector('.in--community');
-    
+
     if (!root) return;
-    
+
     // ─── PROGRAM TABS ───
     const tabs = root.querySelectorAll('.in__tab');
     const rows = root.querySelectorAll('.in__row');
     const rowsWrap = document.getElementById('inRows');
     const emptyState = document.getElementById('inEmpty');
     const invitePanel = document.getElementById('inInvite');
-    
+
     function filterRows(cat) {
         tabs.forEach(function(tab) {
             tab.classList.toggle('is-active', tab.dataset.cat === cat);
@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         emptyState.classList.toggle('is-hidden', shown > 0);
     }
+
     tabs.forEach(function(tab) {
         tab.addEventListener('click', function() {
             filterRows(tab.dataset.cat);
@@ -76,17 +77,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const submitText = document.getElementById('inRegSubmitText');
     const submitLoader = document.getElementById('inRegSubmitLoader');
     const state = { title: '', occurrences: [], timer: null, target: null };
-    
-    // ─── COUNTDOWN ───
+
     function pad(n) {
         return String(n).padStart(2, '0');
     }
 
     function tick() {
         if (!state.target) return;
-        
         let left = Math.max(0, Math.floor((state.target - Date.now()) / 1000));
-        
         document.getElementById('cdDays').textContent = pad(Math.floor(left / 86400));
         document.getElementById('cdHours').textContent = pad(Math.floor((left % 86400) / 3600));
         document.getElementById('cdMins').textContent = pad(Math.floor((left % 3600) / 60));
@@ -100,7 +98,6 @@ document.addEventListener('DOMContentLoaded', function() {
         state.timer = setInterval(tick, 1000);
     }
 
-    // ─── REMEMBERED REGISTRATIONS (48H) ───
     function storageKey() {
         return 'in_reg_' + eventIdInput.value + '_' + (occurrenceSelect.value || 'once');
     }
@@ -108,15 +105,12 @@ document.addEventListener('DOMContentLoaded', function() {
     function readStored() {
         try {
             const raw = localStorage.getItem(storageKey());
-            
             if (!raw) return null;
-            
             const data = JSON.parse(raw);
             if (data.expires_at && new Date(data.expires_at) < new Date()) {
                 localStorage.removeItem(storageKey());
                 return null;
             }
-
             return data;
         } catch (e) {
             return null;
@@ -129,7 +123,6 @@ document.addEventListener('DOMContentLoaded', function() {
         } catch (e) {}
     }
 
-    // ─── VIEWS ───
     function selectedOccurrence() {
         return state.occurrences.find(function(o) { return o.value === occurrenceSelect.value; }) || state.occurrences[0];
     }
@@ -138,7 +131,6 @@ document.addEventListener('DOMContentLoaded', function() {
         formView.hidden = false;
         successView.hidden = true;
         errorBox.hidden = true;
-        
         resetSubmit();
     }
 
@@ -149,11 +141,11 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('inSuccessName').textContent = reg.name || '';
         document.getElementById('inSuccessDateRow').hidden = !occurrence;
         document.getElementById('inSuccessDate').textContent = occurrence ? occurrence.label : '';
-        
+
         const bank = reg.banking_details;
         const bankBox = document.getElementById('inSuccessBank');
         bankBox.hidden = !bank;
-        
+
         if (bank) {
             document.getElementById('bankName').textContent = bank.bank;
             document.getElementById('bankAccountName').textContent = bank.account_name;
@@ -181,7 +173,6 @@ document.addEventListener('DOMContentLoaded', function() {
         submitLoader.hidden = true;
     }
 
-    // ─── OPEN / CLOSE ───
     function openModal() {
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
@@ -215,13 +206,12 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('inRegMeta').textContent = [data.location, data.time].filter(Boolean).join(', ');
         document.getElementById('inRegDesc').textContent = data.desc || '';
         document.getElementById('inRegPrice').textContent = data.isFree === '1' ? 'Free' : data.priceLabel + ' per person';
-        
+
         const repeat = document.getElementById('inRegRepeat');
         repeat.hidden = !data.recurrence;
         document.getElementById('inRegRepeatText').textContent = data.recurrence || '';
         eventIdInput.value = data.eventId;
-        
-        // ─── DATE PICKER (RECURRING EVENTS ONLY) ───
+
         occurrenceSelect.innerHTML = '';
         if (data.recurrence) {
             state.occurrences.forEach(function(o) {
@@ -240,14 +230,12 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         refreshView();
-
         openModal();
     }
+
     occurrenceSelect.addEventListener('change', function() {
         const occurrence = selectedOccurrence();
-        
         if (occurrence) startCountdown(occurrence.target);
-        
         refreshView();
     });
 
@@ -271,7 +259,6 @@ document.addEventListener('DOMContentLoaded', function() {
         showForm();
     });
 
-    // ─── SUBMIT ───
     function showError(message) {
         errorBox.textContent = message;
         errorBox.hidden = false;
@@ -283,6 +270,7 @@ document.addEventListener('DOMContentLoaded', function() {
         submitBtn.disabled = true;
         submitText.hidden = true;
         submitLoader.hidden = false;
+
         fetch(form.action, {
             method: 'POST',
             headers: {
@@ -298,8 +286,8 @@ document.addEventListener('DOMContentLoaded', function() {
             });
         })
         .then(function(result) {
-            
             const data = result.data;
+
             if (data.success) {
                 storeRegistration(data.registration_data);
                 showSuccess(data.registration_data, data.message);
@@ -313,15 +301,13 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             resetSubmit();
-
             if (window.turnstile) window.turnstile.reset();
-            
+
             let message = data.message || 'Something went wrong. Please try again.';
             if (data.errors) {
                 const first = Object.values(data.errors)[0];
                 if (first && first.length) message = first[0];
             }
-
             showError(message);
         })
         .catch(function() {
@@ -330,7 +316,7 @@ document.addEventListener('DOMContentLoaded', function() {
             showError('Registration failed. Please try again.');
         });
     });
-    
+
     // ─── OPEN FROM ?open=SLUG (OLD EVENT LINKS) ───
     const openSlug = new URLSearchParams(window.location.search).get('open');
     if (openSlug) {
@@ -340,4 +326,102 @@ document.addEventListener('DOMContentLoaded', function() {
             openRegister(row.querySelector('.in__row-open'));
         }
     }
+
+    // ─── PAST EVENTS: VIEW ALL TOGGLE ───
+    (function () {
+        const toggle = document.getElementById('inPastToggle');
+        const strip  = document.getElementById('inPastStrip');
+        if (!toggle || !strip) return;
+
+        toggle.addEventListener('click', function () {
+            const expanded = strip.classList.toggle('is-expanded');
+            toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            const label = toggle.querySelector('.in__past-toggle-label');
+            if (label) label.textContent = expanded ? 'Show less' : 'View all';
+
+            if (!expanded) {
+                const archive = document.getElementById('archive');
+                if (archive) archive.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    })();
+
+    // ─── ARCHIVE: EVENT DETAIL MODAL ───
+    (function () {
+        const archiveModal = document.getElementById('inArchiveModal');
+        if (!archiveModal) return;
+
+        const img       = document.getElementById('inArchiveImg');
+        const fallback  = document.getElementById('inArchiveFallback');
+        const cat       = document.getElementById('inArchiveCat');
+        const title     = document.getElementById('inArchiveTitle');
+        const date      = document.getElementById('inArchiveDate');
+        const locRow    = document.getElementById('inArchiveLocRow');
+        const loc       = document.getElementById('inArchiveLoc');
+        const desc      = document.getElementById('inArchiveDesc');
+        const card      = archiveModal.querySelector('.in__archive-card');
+
+        function openArchive(btn) {
+            const d = btn.dataset;
+
+            title.textContent = d.title || 'Event';
+            cat.textContent   = d.cat || 'Event';
+            date.textContent  = d.date || '';
+
+            if (d.location) {
+                loc.textContent = d.location;
+                locRow.hidden = false;
+            } else {
+                locRow.hidden = true;
+            }
+
+            if (d.desc && d.desc.trim()) {
+                desc.textContent = d.desc;
+                desc.hidden = false;
+            } else {
+                desc.hidden = true;
+            }
+
+            if (d.poster) {
+                img.src = d.poster;
+                img.alt = d.title + ' poster';
+                img.hidden = false;
+                fallback.hidden = true;
+                card.classList.remove('in__archive-card--noimg');
+            } else {
+                img.hidden = true;
+                img.removeAttribute('src');
+                fallback.hidden = false;
+                fallback.textContent = (d.title || '?').trim().charAt(0).toUpperCase();
+                card.classList.add('in__archive-card--noimg');
+            }
+
+            archiveModal.classList.add('is-open');
+            archiveModal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            archiveModal.querySelector('.in__archive-close')?.focus();
+        }
+
+        function closeArchive() {
+            archiveModal.classList.remove('is-open');
+            archiveModal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        document.querySelectorAll('[data-archive-open]').forEach(function (btn) {
+            btn.addEventListener('click', function () { openArchive(btn); });
+        });
+
+        archiveModal.querySelectorAll('[data-archive-close]').forEach(function (btn) {
+            btn.addEventListener('click', closeArchive);
+        });
+
+        archiveModal.addEventListener('click', function (e) {
+            if (e.target === archiveModal) closeArchive();
+        });
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && archiveModal.classList.contains('is-open')) closeArchive();
+        });
+    })();
 });
