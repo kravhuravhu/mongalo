@@ -19,7 +19,7 @@
 </div>
 
 {{-- ─── POSTER ─── --}}
-<div class="form-group">
+<!-- <div class="form-group">
     <label for="poster_image">Poster</label>
     @if(!empty($event->poster_image))
         <div style="margin-bottom: 10px;">
@@ -34,7 +34,7 @@
         <span class="form-error">{{ $message }}</span>
     @enderror
     <span class="form-help">Shown in the iN Community hero and downloadable. JPG, PNG or WebP, 9:14 portrait works best, max 6MB.</span>
-</div>
+</div> -->
 
 {{-- ─── RECURRENCE ─── --}}
 <div class="form-row">

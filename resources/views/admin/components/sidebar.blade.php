@@ -48,14 +48,14 @@
             @endif
         </a>
 
-        <a href="{{ route('admin.baptisms') }}" 
+        <!-- <a href="{{ route('admin.baptisms') }}" 
            class="nav-item {{ request()->routeIs('admin.baptisms') ? 'active' : '' }}">
             <i class="fas fa-water"></i>
             <span>Baptisms</span>
             @if($pendingBaptisms > 0)
                 <span class="nav-badge">{{ $pendingBaptisms }}</span>
             @endif
-        </a>
+        </a> -->
 
         <a href="{{ route('admin.messages') }}" 
            class="nav-item {{ request()->routeIs('admin.messages.*') ? 'active' : '' }}">
