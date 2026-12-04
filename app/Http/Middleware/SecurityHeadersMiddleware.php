@@ -146,6 +146,7 @@ class SecurityHeadersMiddleware
                 "https://payfast.co.za",
                 // PayFast — sandbox (local / staging)
                 "https://sandbox.payfast.co.za",
+                "https://node26173-webtesting.jnb1.cloudlet.cloud"
             ]),
             "object-src"      => "'none'",
             "worker-src"      => "'self' blob:",

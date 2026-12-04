@@ -61,7 +61,7 @@
                 </div>
                 <div class="library__title-row {{ $tab === 'resources' ? 'is-active' : '' }}" data-for="resources">
                     <h1 class="library__title library__reveal" style="animation-delay: 200ms;">The Free Library</h1>
-                    <p class="library__title-note library__reveal" style="animation-delay: 260ms;"></p>
+                    <p class="library__title-note library__reveal" style="animation-delay: 260ms;">Freely shared. For your walk in faith</p>
                 </div>
             </section>
             {{-- ─── TABS ─── --}}
@@ -235,10 +235,10 @@
                     <p class="library__empty {{ $category !== 'all' && $counts[$category] === 0 ? '' : 'is-hidden' }}" id="libraryEmpty">
                         <i class="fa-regular fa-folder-open" aria-hidden="true"></i>More resources in this category are coming soon.
                     </p>
-                    <div class="library__tagline">
+                    <!-- <div class="library__tagline">
                         <span class="library__tagline-line"></span>
                         <p class="library__reveal" style="animation-delay: 1000ms;">Freely shared. For your walk in faith</p>
-                    </div>
+                    </div> -->
                     <div class="library__more {{ $category !== 'all' || $resources->count() <= 3 ? 'is-hidden' : '' }}" id="libraryMore">
                         <button type="button" class="library__more-btn library__reveal" style="animation-delay: 800ms;" id="libraryLoadMore">Load More <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></button>
                     </div>
