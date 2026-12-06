@@ -81,6 +81,7 @@ img {
     max-width: 100%;
     display: block;
     height: 400px;
+    filter: contrast();
 }
 ul {
     list-style: none;
