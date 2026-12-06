@@ -80,7 +80,7 @@ a {
 img {
     max-width: 100%;
     display: block;
-    height: auto;
+    height: 400px;
 }
 ul {
     list-style: none;
