@@ -38,8 +38,7 @@
                 <a href="{{ route('home') }}" class="in__back"><span>&larr;</span> Back to Home</a>
                 <nav class="in__nav">
                     <a href="#programs">Programs</a>
-                    <a href="#programs" data-register-next>Register</a>
-                    <a href="#gatherings">Gatherings</a>
+                    <a href="#programs" data-register-next>Register for Upcoming Event</a>
                 </nav>
             </header>
 
