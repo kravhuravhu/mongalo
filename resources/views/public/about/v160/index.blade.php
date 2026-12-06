@@ -188,7 +188,7 @@
                             <div class="about__hero-portrait-col">
                                 <div class="about__portrait">
                                     <div class="about__portrait-inner">
-                                        <img src="images/am_1230912809282342903nv.png" alt="Arthur Mongalo portrait" class="about__portrait-img">
+                                        <img src="images/download.png" alt="Arthur Mongalo portrait" class="about__portrait-img">
                                     </div>
                                     <div class="about__portrait-badge">Pastor &amp; Author</div>
                                 </div>

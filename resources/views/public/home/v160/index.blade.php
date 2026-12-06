@@ -39,7 +39,7 @@
             <div class="home__grid">
                 {{-- ─── CARD 1: MY STORY ─── --}}
                 <a href="{{ route('about') }}" class="home__card home__card--story home__reveal">
-                    <img src="images/arthur-mongalo-landscape.jpg" alt="Portrait of Arthur Mongalo" class="home__card-img">
+                    <img src="images/am_1230912809282342903nv.png" alt="Portrait of Arthur Mongalo" class="home__card-img">
                     <div class="home__card-shade"></div>
                     <div class="home__card-sweep"></div>
                     <div class="home__card-top">
@@ -101,7 +101,7 @@
             <p class="home__vision-eyebrow home__reveal">The Vision</p>
             <div class="home__vision-quote-wrap">
                 <i class="fa-solid fa-quote-left home__vision-mark home__reveal"></i>
-                <blockquote class="home__vision-quote" id="homeQuote">To put the Word in every hand, one booklet, one school, one soul at a time.</blockquote>
+                <blockquote class="home__vision-quote" id="homeQuote">To lead people to Jesus and help them discover, through the Blood, Water, and Spirit, who they are iN Him.</blockquote>
             </div>
             <div class="home__vision-divider home__reveal">
                 <span class="home__vision-line"></span>
