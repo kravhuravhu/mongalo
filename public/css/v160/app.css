@@ -82,7 +82,7 @@ img {
     display: block;
     height: auto;
     &.banner_img {
-        height: 400px;
+        height: 300px;
         filter: contrast(0.10);
     }
 }
