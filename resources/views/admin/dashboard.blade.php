@@ -285,6 +285,19 @@
                             <div class="dashboard__order-status-bar-fill dashboard__order-status-bar-fill--failed" style="width: {{ $stats['failed_percentage'] }}%;"></div>
                         </div>
                     </div>
+
+                    <div class="dashboard__order-status-item">
+                        <div class="dashboard__order-status-info">
+                            <span class="dashboard__order-status-label">
+                                <span class="dashboard__order-status-dot" style="background: #6c757d;"></span>
+                                Refunded
+                            </span>
+                            <span class="dashboard__order-status-number">{{ $stats['refunded_orders'] }} ({{ $stats['refunded_percentage'] }}%)</span>
+                        </div>
+                        <div class="dashboard__order-status-bar">
+                            <div class="dashboard__order-status-bar-fill" style="background: #6c757d; width: {{ $stats['refunded_percentage'] }}%;"></div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

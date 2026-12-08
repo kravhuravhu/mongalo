@@ -29,6 +29,12 @@ class ContactController extends Controller
 
     public function send(ContactRequest $request)
     {
+        $request->validate([
+            'cf-turnstile-response' => ['required', new Turnstile],
+        ], [], [
+            'cf-turnstile-response' => 'human verification',
+        ]);
+
         $validated = $request->validated();
         if (!empty($validated['phone'])) {
             $validated['phone'] = $this->phoneService->formatE164(
@@ -43,10 +49,7 @@ class ContactController extends Controller
             'subject' => $validated['subject'],
             'message' => $validated['message'],
             'status' => 'unread',
-            'cf-turnstile-response' => ['required', new Turnstile],
-                ], [], [
-                    'cf-turnstile-response' => 'human verification',
-            ]);
+        ]);
 
         $this->notificationService->notifyNewContact($contactMessage);
         

@@ -15,18 +15,7 @@ class CommunityController extends Controller
         $today = Carbon::today();
 
         // ─── LIVE EVENTS: UPCOMING OR STILL-REPEATING ───
-        $events = Event::where('is_past', false)
-            ->where(function ($query) use ($today) {
-                $query->where('date', '>=', $today)
-                    ->orWhere(function ($recurring) use ($today) {
-                        $recurring->where('recurrence', '!=', 'none')
-                            ->where(function ($ends) use ($today) {
-                                $ends->whereNull('recurrence_ends_on')
-                                    ->orWhere('recurrence_ends_on', '>=', $today);
-                            });
-                    });
-            })
-            ->get();
+        $events = Event::live()->get();
 
         // ─── ONE PROGRAM PER EVENT, WITH ITS NEXT DATES ───
         $programs = $events->map(function ($event) use ($today) {
@@ -57,15 +46,7 @@ class CommunityController extends Controller
         }
 
         // ─── PAST EVENTS (ARCHIVE) ───
-        $pastEvents = Event::where(function ($q) use ($today) {
-                $q->where('is_past', true)
-                  ->orWhere(function ($q2) use ($today) {
-                      $q2->where(function ($r) {
-                              $r->whereNull('recurrence')->orWhere('recurrence', 'none');
-                          })
-                         ->where('date', '<', $today);
-                  });
-            })
+        $pastEvents = Event::archived()
             ->orderBy('date', 'desc')
             ->limit(30)
             ->get();

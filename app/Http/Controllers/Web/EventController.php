@@ -52,6 +52,7 @@ class EventController extends Controller
             'cf-turnstile-response' => 'human verification',
         ]);
         $event = Event::findOrFail($request->event_id);
+
         // ─── RESOLVE OCCURRENCE (RECURRING EVENTS) ───
         $occurrence = null;
         if ($event->is_recurring) {
@@ -63,6 +64,26 @@ class EventController extends Controller
                 ], 422);
             }
         }
+
+        // ─── CHECK CAPACITY ───
+        if ($event->capacity) {
+            $activeCount = EventRegistration::where('event_id', $event->id)
+                ->when($occurrence, fn ($q) => $q->where('occurrence_date', $occurrence))
+                ->whereNotIn('payment_status', ['failed', 'refunded'])
+                ->where(function ($q) {
+                    $q->whereNull('expires_at')
+                      ->orWhere('expires_at', '>', now());
+                })
+                ->count();
+
+            if ($activeCount >= $event->capacity) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Sorry, this event has reached full capacity.',
+                ], 422);
+            }
+        }
+
         // ─── CHECK FOR DUPLICATE REGISTRATION ───
         $existing = EventRegistration::where('event_id', $request->event_id)
             ->where('email', $request->email)

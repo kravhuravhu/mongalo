@@ -173,9 +173,6 @@ class OrderController extends Controller
             'ip'              => $request->ip(),
         ]);
 
-        // email the buyer here:
-        Mail::to($order->buyer_email)->send(new OrderShipped($order));
-
         return back()->with('success', 'Order marked as shipped.');
     }
 

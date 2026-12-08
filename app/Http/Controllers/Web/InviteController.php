@@ -29,6 +29,12 @@ class InviteController extends Controller
 
     public function send(InviteRequest $request)
     {
+        $request->validate([
+            'cf-turnstile-response' => ['required', new Turnstile],
+        ], [], [
+            'cf-turnstile-response' => 'human verification',
+        ]);
+
         $validated = $request->validated();
 
         // Format phone number
@@ -44,10 +50,7 @@ class InviteController extends Controller
             'expected_attendance' => $validated['expected_attendance'] ?? null,
             'message' => $validated['message'] ?? null,
             'status' => 'pending',
-            'cf-turnstile-response' => ['required', new Turnstile],
-            ], [], [
-                'cf-turnstile-response' => 'human verification',
-            ]);
+        ]);
 
         // ─── SEND ADMIN NOTIFICATION ───
         $this->notificationService->notifyNewInvite($invite);

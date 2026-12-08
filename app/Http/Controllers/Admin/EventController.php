@@ -32,19 +32,17 @@ class EventController extends Controller
         
         // ─── FILTER ───
         if ($request->filter === 'upcoming') {
-            $query->where('is_past', false)->where('date', '>=', Carbon::today());
+            $query->live();
         } elseif ($request->filter === 'past') {
-            $query->where(function($q) {
-                $q->where('is_past', true)->orWhere('date', '<', Carbon::today());
-            });
+            $query->archived();
         }
         // ─── SORT BY LATEST ───
         $query->orderBy('date', 'desc');
         $events = $query->paginate(20);
         
         // ─── GET COUNTS FOR DISPLAY ───
-        $upcomingCount = Event::where('is_past', false)->where('date', '>=', Carbon::today())->count();
-        $pastCount = Event::where('is_past', true)->orWhere('date', '<', Carbon::today())->count();
+        $upcomingCount = Event::live()->count();
+        $pastCount = Event::archived()->count();
         
         // ─── AJAX REQUEST ───
         if ($request->ajax()) {
@@ -81,7 +79,7 @@ class EventController extends Controller
 
         $event = Event::create([
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => Event::generateUniqueSlug($request->title),
             'description' => $request->description,
             'date' => $request->date,
             'time' => $request->time,
@@ -128,7 +126,7 @@ class EventController extends Controller
 
         $event->update([
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => Event::generateUniqueSlug($request->title, $event->id),
             'description' => $request->description,
             'date' => $request->date,
             'time' => $request->time,

@@ -334,6 +334,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const href = link.getAttribute('href');
         const target = link.getAttribute('target');
+        const isDownloadOrExport = link.hasAttribute('download')
+            || (href && (href.includes('/export/') || href.includes('/download/')));
 
         // Skip conditions
         if (!href ||
@@ -342,21 +344,28 @@ document.addEventListener('DOMContentLoaded', function() {
             href.startsWith('mailto:') ||
             href.startsWith('tel:') ||
             target === '_blank' ||
-            link.hasAttribute('download') ||
+            isDownloadOrExport ||
             e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ||
             e.button !== 0) {
             return;
         }
 
+        try {
+            const resolved = new URL(href, window.location.origin);
+            if (
+                resolved.origin === window.location.origin &&
+                resolved.pathname === window.location.pathname &&
+                resolved.search === window.location.search &&
+                resolved.hash
+            ) {
+                return;
+            }
+        } catch (err) {}
+
         // Only show overlay for admin panel navigation (relative URLs)
         if (href.startsWith('/') || href.startsWith(window.location.origin)) {
             showOverlay();
         }
-    });
-
-    /* ─── BACK/FORWARD NAVIGATION ─── */
-    window.addEventListener('beforeunload', function() {
-        showOverlay();
     });
 
     /* ─── STATUS UPDATE (AJAX) WITH FEEDBACK ─── */

@@ -49,7 +49,7 @@ class Event extends Model
         parent::boot();
         static::creating(function ($event) {
             if (empty($event->slug)) {
-                $event->slug = Str::slug($event->title);
+                $event->slug = static::generateUniqueSlug($event->title);
             }
         });
 
@@ -60,6 +60,77 @@ class Event extends Model
         static::deleted(function ($event) {
             $event->clearModelCache('event');
         });
+    }
+
+    public static function generateUniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($title) ?: 'event';
+        $slug = $base;
+        $suffix = 2;
+
+        while (
+            static::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $suffix++;
+        }
+
+        return $slug;
+    }
+
+    /* ─── LIVE vs ARCHIVED SCOPES ─── */
+    public function scopeLive($query)
+    {
+        $today = Carbon::today();
+
+        return $query->where('is_past', false)
+            ->where(function ($q) use ($today) {
+                $q->where(function ($single) use ($today) {
+                    $single->where(function ($r) {
+                        $r->whereNull('recurrence')->orWhere('recurrence', 'none');
+                    })->where('date', '>=', $today);
+                })->orWhere(function ($recurring) use ($today) {
+                    $recurring->where('recurrence', '!=', 'none')
+                        ->where(function ($ends) use ($today) {
+                            $ends->whereNull('recurrence_ends_on')
+                                ->orWhere('recurrence_ends_on', '>=', $today);
+                        });
+                });
+            });
+    }
+
+    public function scopeArchived($query)
+    {
+        $today = Carbon::today();
+
+        return $query->where(function ($q) use ($today) {
+            $q->where('is_past', true)
+                ->orWhere(function ($single) use ($today) {
+                    $single->where(function ($r) {
+                        $r->whereNull('recurrence')->orWhere('recurrence', 'none');
+                    })->where('date', '<', $today);
+                })->orWhere(function ($recurring) use ($today) {
+                    $recurring->where('recurrence', '!=', 'none')
+                        ->whereNotNull('recurrence_ends_on')
+                        ->where('recurrence_ends_on', '<', $today);
+                });
+        });
+    }
+
+    public function getEffectiveIsPastAttribute(): bool
+    {
+        if ($this->is_past) {
+            return true;
+        }
+
+        $today = Carbon::today();
+
+        if ($this->is_recurring) {
+            return $this->recurrence_ends_on ? $this->recurrence_ends_on->lt($today) : false;
+        }
+
+        return $this->date ? $this->date->lt($today) : false;
     }
 
     // ─── RELATIONSHIP ───
@@ -211,15 +282,13 @@ class Event extends Model
         $instance = new static();
         $key = $instance->versionedQueryKey('event', ['upcoming' => true]);
         $ids = $instance->cachedQuery($key, function () {
-            return self::where('is_past', false)
-                ->where('date', '>=', Carbon::today())
+            return self::live()
                 ->orderBy('date')
                 ->pluck('id')
                 ->all();
         });
         if (empty($ids)) {
-            return self::where('is_past', false)
-                ->where('date', '>=', Carbon::today())
+            return self::live()
                 ->orderBy('date')
                 ->get();
         }
@@ -231,8 +300,7 @@ class Event extends Model
         $instance = new static();
         $key = $instance->versionedQueryKey('event', ['with_registrations' => true]);
         $ids = $instance->cachedQuery($key, function () {
-            return self::where('is_past', false)
-                ->where('date', '>=', Carbon::today())
+            return self::live()
                 ->orderBy('date')
                 ->limit(6)
                 ->pluck('id')

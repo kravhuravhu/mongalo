@@ -47,7 +47,7 @@ class Book extends Model
         parent::boot();
         static::creating(function ($book) {
             if (empty($book->slug)) {
-                $book->slug = Str::slug($book->title);
+                $book->slug = static::generateUniqueSlug($book->title);
             }
         });
 
@@ -59,6 +59,23 @@ class Book extends Model
         static::deleted(function ($book) {
             $book->clearModelCache('book');
         });
+    }
+
+    public static function generateUniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($title) ?: 'book';
+        $slug = $base;
+        $suffix = 2;
+
+        while (
+            static::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $suffix++;
+        }
+
+        return $slug;
     }
 
     /* ─── RELATIONSHIPS ─── */

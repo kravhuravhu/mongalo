@@ -98,7 +98,7 @@ class BookController extends Controller
 
         $bookData = [
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => Book::generateUniqueSlug($request->title),
             'subtitle' => $request->subtitle,
             'description' => $request->description,
             'price' => $request->price,
@@ -184,7 +184,7 @@ class BookController extends Controller
 
         $bookData = [
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => Book::generateUniqueSlug($request->title, $book->id),
             'subtitle' => $request->subtitle,
             'description' => $request->description,
             'price' => $request->price,

@@ -173,6 +173,17 @@ document.addEventListener('DOMContentLoaded', function() {
         submitLoader.hidden = true;
     }
 
+    function resetTurnstile() {
+        try {
+            const widget = form.querySelector('.cf-turnstile');
+            if (window.turnstile && widget && widget.querySelector('iframe')) {
+                window.turnstile.reset(widget);
+            }
+        } catch (err) {
+            console.warn('Turnstile reset skipped:', err);
+        }
+    }
+
     function openModal() {
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
@@ -230,6 +241,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         refreshView();
+        resetTurnstile();
         openModal();
     }
 
@@ -281,8 +293,12 @@ document.addEventListener('DOMContentLoaded', function() {
             body: new FormData(form)
         })
         .then(function(response) {
-            return response.json().then(function(data) {
-                return { status: response.status, data: data };
+            return response.text().then(function(text) {
+                try {
+                    return { status: response.status, data: JSON.parse(text) };
+                } catch (err) {
+                    return { status: response.status, data: { success: false, message: 'Server returned an unexpected response. Please try again.' } };
+                }
             });
         })
         .then(function(result) {
@@ -301,7 +317,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             resetSubmit();
-            if (window.turnstile) window.turnstile.reset();
 
             let message = data.message || 'Something went wrong. Please try again.';
             if (data.errors) {
@@ -309,11 +324,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (first && first.length) message = first[0];
             }
             showError(message);
+            resetTurnstile();
         })
         .catch(function() {
             resetSubmit();
-            if (window.turnstile) window.turnstile.reset();
             showError('Registration failed. Please try again.');
+            resetTurnstile();
         });
     });
 
@@ -360,6 +376,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const loc       = document.getElementById('inArchiveLoc');
         const desc      = document.getElementById('inArchiveDesc');
         const card      = archiveModal.querySelector('.in__archive-card');
+        const nextCta   = document.getElementById('inArchiveNextCta');
 
         function openArchive(btn) {
             const d = btn.dataset;
@@ -415,6 +432,12 @@ document.addEventListener('DOMContentLoaded', function() {
         archiveModal.querySelectorAll('[data-archive-close]').forEach(function (btn) {
             btn.addEventListener('click', closeArchive);
         });
+
+        if (nextCta) {
+            nextCta.addEventListener('click', function () {
+                closeArchive();
+            });
+        }
 
         archiveModal.addEventListener('click', function (e) {
             if (e.target === archiveModal) closeArchive();
