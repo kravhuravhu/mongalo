@@ -183,3 +183,20 @@
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
 }
+
+@media (max-width: 720px) {
+    .page.page--payment .payment__card .payment__details { padding: 8px 16px; }
+    .page.page--payment .payment__card .payment__details div { flex-direction: column; gap: 4px; }
+    .page.page--payment .payment__card .payment__details dd { text-align: left; }
+    .page.page--payment .payment__card .payment__actions { flex-direction: column; }
+}
+
+@media (max-width: 420px) {
+    .page.page--payment .payment__card .payment__title { font-size: 24px; }
+    .page.page--payment .payment__card .payment__icon { width: 64px; height: 64px; font-size: 28px; }
+}
+
+@media (max-width: 250px) {
+    .page.page--payment .payment__card .payment__title { font-size: 20px; }
+    .page.page--payment .payment__card .payment__details { padding: 6px 10px; }
+}

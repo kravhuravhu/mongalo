@@ -634,3 +634,9 @@
         padding: 14px 10px;
     }
 }
+
+/* ─── 250px ─── */
+@media (max-width: 250px) {
+    .books-index__filters .books-index__filter { font-size: 0.5rem; padding: 2px 6px; min-height: 20px; }
+    .books-form__card { padding: 10px 8px; }
+}
