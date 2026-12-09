@@ -62,50 +62,62 @@ class BookController extends Controller
             'title' => 'required|max:255',
             'subtitle' => 'nullable|max:255',
             'description' => 'nullable',
-            'price' => 'required|numeric|min:0',
+            'price' => 'nullable|numeric|min:0',
             'is_free' => 'boolean',
             'is_featured' => 'boolean',
             'offers_hardcopy' => 'boolean',
-            'hardcopy_price' => 'nullable|numeric|min:0|required_if:offers_hardcopy,1',
+            'hardcopy_price' => 'nullable|numeric|min:0',
             'cover_color' => 'nullable|max:50',
             'cover_image' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
-            'book_file' => 'required_if:is_free,false|nullable|file|mimes:pdf,epub,mobi,docx|max:51200',
-            'file_type' => 'nullable|in:pdf,epub,mobi,docx',
-            'category' => 'nullable|in:booklet,pamphlet,bible,study_guide,other',
+            'book_file' => 'nullable|file|mimes:pdf,epub,mobi,docx|max:51200',
+            'category' => 'nullable|string|max:60',
+            'custom_category' => 'nullable|string|max:60',
         ], [
-            'book_file.required_if' => 'The book file is required for paid books.',
             'book_file.max' => 'The book file must not be greater than 50MB.',
             'book_file.mimes' => 'The book file must be a PDF, EPUB, MOBI, or DOCX file.',
             'cover_image.max' => 'The cover image must not be greater than 2MB.',
             'cover_image.mimes' => 'The cover image must be a JPEG, PNG, or WEBP file.',
-            'hardcopy_price.required_if' => 'Please enter a hard copy price.',
         ]);
 
-        /* ─── Free resources cannot offer hard copies through paid flow ─── */
-        $offersHardcopy = !$request->is_free && $request->has('offers_hardcopy') && $request->offers_hardcopy;
+        $isFree = $request->boolean('is_free');
+        $hasFile = $request->hasFile('book_file');
+        $offersHardcopy = $request->boolean('offers_hardcopy') || ($isFree && !$hasFile);
+        $price = $isFree ? 0.00 : (float) ($request->price ?? 0);
+        $hardcopyPrice = ($offersHardcopy && !$isFree) ? (float) ($request->hardcopy_price ?? 0) : null;
 
-        /* ─── Hard copy price must exceed digital price ─── */
-        if ($offersHardcopy && (float) $request->hardcopy_price <= (float) $request->price) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'hardcopy_price' => 'The hard copy price must be higher than the digital price (manufacturing + printing costs).',
-                ]);
+        if (!$isFree && $offersHardcopy) {
+            if ($hardcopyPrice <= 0) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['hardcopy_price' => 'Please enter a hard copy price greater than 0.']);
+            }
+            if ($price > 0 && $hardcopyPrice <= $price) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'hardcopy_price' => 'The hard copy price must be higher than the digital price (manufacturing + printing costs).',
+                    ]);
+            }
         }
 
-        /* ─── Category only applies to free resources ─── */
-        $category = ($request->has('is_free') && $request->is_free) ? $request->category : null;
+        if (!$isFree && !$hasFile && !$offersHardcopy) {
+            return back()
+                ->withInput()
+                ->withErrors(['book_file' => 'Upload a digital file or enable Hard Copy for a paid book.']);
+        }
+
+        $category = $this->resolveCategory($request);
 
         $bookData = [
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => Book::generateUniqueSlug($request->title),
             'subtitle' => $request->subtitle,
             'description' => $request->description,
-            'price' => $request->price,
-            'is_free' => $request->is_free ?? false,
-            'is_featured' => $request->is_featured ?? false,
+            'price' => $price,
+            'is_free' => $isFree,
+            'is_featured' => $request->boolean('is_featured'),
             'offers_hardcopy' => $offersHardcopy,
-            'hardcopy_price' => $offersHardcopy ? $request->hardcopy_price : null,
+            'hardcopy_price' => $hardcopyPrice,
             'category' => $category,
             'cover_color' => $request->cover_color ?? '#B8926A',
             'sort_order' => Book::count() + 1,
@@ -122,11 +134,12 @@ class BookController extends Controller
         /* ─── UPLOAD BOOK FILE ─── */
         if ($request->hasFile('book_file')) {
             $bookFile = $request->file('book_file');
-            $fileName = Str::slug($request->title) . '-' . time() . '.' . $bookFile->getClientOriginalExtension();
+            $ext = strtolower($bookFile->getClientOriginalExtension());
+            $fileName = Str::slug($request->title) . '-' . time() . '.' . $ext;
             $bookFile->storeAs('books/files', $fileName, 'public');
             
             $bookData['book_file'] = $fileName;
-            $bookData['file_type'] = $request->file_type ?? $bookFile->getClientOriginalExtension();
+            $bookData['file_type'] = $ext;
             $bookData['file_size'] = $this->formatFileSize($bookFile->getSize());
         }
 
@@ -154,44 +167,58 @@ class BookController extends Controller
             'title' => 'required|max:255',
             'subtitle' => 'nullable|max:255',
             'description' => 'nullable',
-            'price' => 'required|numeric|min:0',
+            'price' => 'nullable|numeric|min:0',
             'is_free' => 'boolean',
             'is_featured' => 'boolean',
             'offers_hardcopy' => 'boolean',
-            'hardcopy_price' => 'nullable|numeric|min:0|required_if:offers_hardcopy,1',
+            'hardcopy_price' => 'nullable|numeric|min:0',
             'cover_color' => 'nullable|max:50',
             'cover_image' => 'nullable|image|mimes:jpeg,png,webp|max:2048',
             'book_file' => 'nullable|file|mimes:pdf,epub,mobi,docx|max:51200',
-            'file_type' => 'nullable|in:pdf,epub,mobi,docx',
-            'category' => 'nullable|in:booklet,pamphlet,bible,study_guide,other',
+            'category' => 'nullable|string|max:60',
+            'custom_category' => 'nullable|string|max:60',
             'sort_order' => 'nullable|integer|min:1',
-        ], [
-            'hardcopy_price.required_if' => 'Please enter a hard copy price.',
         ]);
 
-        $offersHardcopy = !$request->is_free && $request->has('offers_hardcopy') && $request->offers_hardcopy;
+        $isFree = $request->boolean('is_free');
+        $willHaveFile = $request->hasFile('book_file') || (!$request->boolean('remove_book_file') && !empty($book->book_file));
+        $offersHardcopy = $request->boolean('offers_hardcopy') || ($isFree && !$willHaveFile);
+        $price = $isFree ? 0.00 : (float) ($request->price ?? 0);
+        $hardcopyPrice = ($offersHardcopy && !$isFree) ? (float) ($request->hardcopy_price ?? 0) : null;
 
-        if ($offersHardcopy && (float) $request->hardcopy_price <= (float) $request->price) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'hardcopy_price' => 'The hard copy price must be higher than the digital price (manufacturing + printing costs).',
-                ]);
+        if (!$isFree && $offersHardcopy) {
+            if ($hardcopyPrice <= 0) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['hardcopy_price' => 'Please enter a hard copy price greater than 0.']);
+            }
+            if ($price > 0 && $hardcopyPrice <= $price) {
+                return back()
+                    ->withInput()
+                    ->withErrors([
+                        'hardcopy_price' => 'The hard copy price must be higher than the digital price (manufacturing + printing costs).',
+                    ]);
+            }
         }
 
-        /* ─── Category only applies to free resources ─── */
-        $category = ($request->has('is_free') && $request->is_free) ? $request->category : null;
+        if (!$isFree && !$willHaveFile && !$offersHardcopy) {
+            return back()
+                ->withInput()
+                ->withErrors(['book_file' => 'Upload a digital file or enable Hard Copy for a paid book.']);
+        }
+
+        $category = $this->resolveCategory($request);
 
         $bookData = [
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => Book::generateUniqueSlug($request->title, $book->id),
             'subtitle' => $request->subtitle,
             'description' => $request->description,
-            'price' => $request->price,
-            'is_free' => $request->is_free ?? false,
-            'is_featured' => $request->is_featured ?? false,
+            'price' => $price,
+            'is_free' => $isFree,
+            'is_featured' => $request->boolean('is_featured'),
             'offers_hardcopy' => $offersHardcopy,
-            'hardcopy_price' => $offersHardcopy ? $request->hardcopy_price : null,
+            'hardcopy_price' => $hardcopyPrice,
             'cover_color' => $request->cover_color ?? '#B8926A',
             'category' => $category,
             'sort_order' => $request->sort_order ?? $book->sort_order,
@@ -208,6 +235,9 @@ class BookController extends Controller
             $coverName = 'cover-' . time() . '.' . $coverFile->getClientOriginalExtension();
             $coverFile->storeAs('books/covers', $coverName, 'public');
             $bookData['cover_image'] = $coverName;
+        } elseif ($request->boolean('remove_cover_image') && $book->cover_image) {
+            Storage::disk('public')->delete('books/covers/' . $book->cover_image);
+            $bookData['cover_image'] = null;
         }
 
         /* ─── UPLOAD BOOK FILE ─── */
@@ -218,12 +248,18 @@ class BookController extends Controller
             }
             
             $bookFile = $request->file('book_file');
-            $fileName = Str::slug($request->title) . '-' . time() . '.' . $bookFile->getClientOriginalExtension();
+            $ext = strtolower($bookFile->getClientOriginalExtension());
+            $fileName = Str::slug($request->title) . '-' . time() . '.' . $ext;
             $bookFile->storeAs('books/files', $fileName, 'public');
             
             $bookData['book_file'] = $fileName;
-            $bookData['file_type'] = $request->file_type ?? $bookFile->getClientOriginalExtension();
+            $bookData['file_type'] = $ext;
             $bookData['file_size'] = $this->formatFileSize($bookFile->getSize());
+        } elseif ($request->boolean('remove_book_file') && $book->book_file) {
+            Storage::disk('public')->delete('books/files/' . $book->book_file);
+            $bookData['book_file'] = null;
+            $bookData['file_type'] = null;
+            $bookData['file_size'] = null;
         }
 
         $book->update($bookData);
@@ -262,6 +298,16 @@ class BookController extends Controller
     }
 
     /* ─── HELPER ─── */
+    private function resolveCategory(Request $request): ?string
+    {
+        $category = trim((string) $request->input('category', ''));
+        if ($category === 'other' && $request->filled('custom_category')) {
+            return Str::slug($request->input('custom_category'), '_');
+        }
+
+        return $category !== '' ? $category : null;
+    }
+
     private function formatFileSize($bytes): string
     {
         if ($bytes >= 1048576) {

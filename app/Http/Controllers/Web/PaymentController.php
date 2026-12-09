@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\OrderConfirmation;
 use App\Models\Book;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Services\PaymentService;
 use App\Services\PhoneService;
 use Illuminate\Http\Request;
@@ -54,11 +55,11 @@ class PaymentController extends Controller
             return response()->json(['success' => false, 'message' => 'This book is free. Please download directly.'], 400);
         }
 
-        if (!$book->book_file) {
+        if ($deliveryType === 'digital' && !$book->book_file) {
             return response()->json(['success' => false, 'message' => 'This book is not available for purchase yet.'], 400);
         }
 
-        if ($book->price <= 0) {
+        if ($deliveryType === 'digital' && $book->price <= 0) {
             return response()->json(['success' => false, 'message' => 'Invalid book price.'], 400);
         }
 
@@ -97,6 +98,16 @@ class PaymentController extends Controller
                     'errors'  => $hardcopyValidator->errors(),
                     'field'   => 'delivery',
                 ], 422);
+            }
+
+            $regionKey = strtolower($region);
+            $regionLabel = strtolower($regions[$region]['label'] ?? '');
+            $submittedCountry = trim((string) $request->delivery_country);
+            if (($regionKey === 'za' || str_contains($regionLabel, 'south africa')) && strcasecmp($submittedCountry, 'South Africa') !== 0) {
+                return response()->json(['success' => false, 'message' => 'Delivery country must be South Africa for the selected region.', 'field' => 'delivery_country'], 422);
+            }
+            if (($regionKey === 'us' || str_contains($regionLabel, 'united states')) && strcasecmp($submittedCountry, 'United States') !== 0) {
+                return response()->json(['success' => false, 'message' => 'Delivery country must be United States for the selected region.', 'field' => 'delivery_country'], 422);
             }
 
             $shippingFee   = (float) $regions[$region]['fee'];
@@ -366,7 +377,9 @@ class PaymentController extends Controller
     /* ─── PAYMENT SUCCESS ─── */
     public function success(Request $request, string $orderNumber)
     {
-        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        $order = Order::with(['book', 'items.book'])
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
         $book = $order->book;
         
         // ─── IF STILL PENDING, TRY TO VERIFY ───
@@ -404,8 +417,41 @@ class PaymentController extends Controller
     /* ─── DOWNLOAD BOOK ─── */
     public function download(Request $request, string $token)
     {
+        $orderItem = OrderItem::with(['order', 'book'])
+            ->where('download_token', $token)
+            ->first();
+
+        if ($orderItem) {
+            $order = $orderItem->order;
+            $book = $orderItem->book;
+
+            if (!$order || !in_array($order->payment_status, ['paid', 'free'], true)) {
+                abort(403, 'This download is not available yet.');
+            }
+            if ($order->expires_at && $order->expires_at->isPast()) {
+                abort(403, 'This download link has expired.');
+            }
+            if (!$book || !$book->book_file) {
+                abort(404, 'Book file not found.');
+            }
+
+            $filePath = storage_path('app/public/books/files/' . $book->book_file);
+            if (!file_exists($filePath)) {
+                abort(404, 'Book file not found.');
+            }
+
+            $orderItem->increment('download_count');
+            $order->increment('download_count');
+            $book->increment('download_count');
+
+            $fileName = $book->slug . '.' . ($book->file_type ?: 'pdf');
+            return response()->download($filePath, $fileName, [
+                'Content-Type' => $this->getMimeType($book->file_type ?: 'pdf'),
+            ]);
+        }
+
         $order = Order::where('download_token', $token)
-            ->where('payment_status', 'paid')
+            ->whereIn('payment_status', ['paid', 'free'])
             ->where(function($q) {
                 $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
             })

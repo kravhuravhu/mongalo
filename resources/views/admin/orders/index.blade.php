@@ -27,6 +27,9 @@
             </span>
         </div>
         <div class="orders-index__actions">
+            <a href="{{ route('admin.orders.collections') }}" class="btn btn--primary">
+                <i class="fas fa-box-open"></i> Free Collections ({{ $awaitingCollectionCount ?? 0 }})
+            </a>
             <a href="{{ route('admin.export.orders') }}" class="btn btn--success">
                 <i class="fas fa-download"></i> Export CSV
             </a>
@@ -95,8 +98,16 @@
            class="orders-index__filter {{ request('fulfillment') === 'awaiting_shipment' ? 'orders-index__filter--active' : '' }}">
             Awaiting shipment
         </a>
+        <a href="{{ route('admin.orders.index', ['type' => 'free_request']) }}"
+           class="orders-index__filter {{ request('type') === 'free_request' ? 'orders-index__filter--active' : '' }}">
+            Free Requests
+        </a>
+        <a href="{{ route('admin.orders.index', ['fulfillment' => 'awaiting_collection']) }}"
+           class="orders-index__filter {{ request('fulfillment') === 'awaiting_collection' ? 'orders-index__filter--active' : '' }}">
+            Awaiting collection
+        </a>
 
-        @if(request('status') || request('search'))
+        @if(request('status') || request('search') || request('delivery') || request('fulfillment') || request('type'))
             <a href="{{ route('admin.orders.index') }}" class="orders-index__filter orders-index__filter--clear">
                 <i class="fas fa-times"></i> Clear Filters
             </a>

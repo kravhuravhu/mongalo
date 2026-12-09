@@ -48,6 +48,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     window.addEventListener('pageshow', function(e) {
         if (e.persisted) hideAppOverlay();
+        const loader = document.getElementById('appLoader');
+        if (loader) loader.classList.add('app-loader--hidden');
     });
 
     // ─── GLOBAL NAVIGATION OVERLAY ───
@@ -58,24 +60,36 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const href = link.getAttribute('href');
         const target = link.getAttribute('target');
+        const isDownload = link.hasAttribute('download')
+            || (href && (href.includes('/download/') || href.includes('/books/download/')));
+
         if (!href ||
             href.startsWith('#') ||
             href.startsWith('javascript:') ||
             href.startsWith('mailto:') ||
             href.startsWith('tel:') ||
             target === '_blank' ||
-            link.hasAttribute('download') ||
+            isDownload ||
             e.ctrlKey || e.metaKey || e.shiftKey || e.altKey ||
             e.button !== 0) {
             return;
         }
+
+        try {
+            const resolved = new URL(href, window.location.origin);
+            if (
+                resolved.origin === window.location.origin &&
+                resolved.pathname === window.location.pathname &&
+                resolved.search === window.location.search &&
+                resolved.hash
+            ) {
+                return;
+            }
+        } catch (err) {}
+
         if (href.startsWith('/') || href.startsWith(window.location.origin)) {
             showAppOverlay();
         }
-    });
-
-    window.addEventListener('beforeunload', function() {
-        showAppOverlay();
     });
 
     // ─── CTA COMING-SOON MODAL ───

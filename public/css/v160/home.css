@@ -368,13 +368,21 @@
         & .home__vision-quote-wrap {
             position: relative;
             margin-top: 16px;
+            padding: 0 28px;
             & .home__vision-mark {
                 position: absolute;
                 top: -24px;
-                left: -32px;
+                left: -8px;
                 font-size: 44px;
                 color: rgba(226, 166, 59, 0.4);
                 animation-delay: 1000ms;
+                &.home__vision-mark--close {
+                    top: auto;
+                    left: auto;
+                    bottom: -20px;
+                    right: -8px;
+                    animation-delay: 1300ms;
+                }
             }
             & .home__vision-quote {
                 font-family: var(--font-serif);

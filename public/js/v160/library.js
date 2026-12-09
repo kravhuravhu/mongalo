@@ -100,15 +100,27 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     // ─── MODAL CONTROLLER ───
+    let lastFocusedTrigger = null;
     function openModal(modal) {
+        lastFocusedTrigger = document.activeElement;
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+        const panel = modal.querySelector('.library__modal-panel');
+        if (panel) {
+            requestAnimationFrame(function() {
+                panel.focus();
+            });
+        }
     }
     function closeModal(modal) {
         modal.classList.remove('is-open');
         modal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
+        if (lastFocusedTrigger && typeof lastFocusedTrigger.focus === 'function') {
+            lastFocusedTrigger.focus();
+            lastFocusedTrigger = null;
+        }
     }
     root.querySelectorAll('.library__modal').forEach(function(modal) {
         modal.addEventListener('click', function(e) {
@@ -128,18 +140,42 @@ document.addEventListener('DOMContentLoaded', function() {
     const resDl = document.getElementById('libraryResDl');
     const dlBar = document.getElementById('libraryDlBar');
     const dlLabel = document.getElementById('libraryDlLabel');
+    const resCoverImg = document.getElementById('libraryResCoverImg');
+    const resCoverIcon = document.getElementById('libraryResCoverIcon');
+    const resCoverLabel = document.getElementById('libraryResCoverLabel');
+    const resCoverTitle = document.getElementById('libraryResCoverTitle');
+    const resAddHardcopy = document.getElementById('libraryResAddHardcopy');
+    const resAddDigital = document.getElementById('libraryResAddDigital');
+    let activeResourceId = null;
     function openResource(card) {
         const data = card.dataset;
+        activeResourceId = data.bookId || null;
         const cover = document.getElementById('libraryResCover');
         cover.style.setProperty('background', card.style.getPropertyValue('--res-bg'));
         cover.style.setProperty('color', card.style.getPropertyValue('--res-fg'));
-        document.getElementById('libraryResCoverLabel').textContent = data.label || 'Free Resource';
-        document.getElementById('libraryResCoverTitle').textContent = data.title;
+        resCoverLabel.textContent = data.label || 'Free Resource';
+        resCoverTitle.textContent = data.title;
+        if (data.cover) {
+            resCoverImg.src = data.cover;
+            resCoverImg.alt = data.title + ' cover';
+            resCoverImg.hidden = false;
+            cover.classList.add('has-cover-img');
+            resCoverLabel.style.visibility = 'hidden';
+            resCoverTitle.style.visibility = 'hidden';
+            if (resCoverIcon) resCoverIcon.style.visibility = 'hidden';
+        } else {
+            resCoverImg.hidden = true;
+            resCoverImg.removeAttribute('src');
+            cover.classList.remove('has-cover-img');
+            resCoverLabel.style.visibility = '';
+            resCoverTitle.style.visibility = '';
+            if (resCoverIcon) resCoverIcon.style.visibility = '';
+        }
         document.getElementById('libraryResTitle').textContent = data.title;
         document.getElementById('libraryResSub').textContent = data.sub || '';
         document.getElementById('libraryResDesc').textContent = data.desc || '';
         const format = [data.format, data.size].filter(Boolean).join(' · ');
-        document.getElementById('libraryResFormat').textContent = format ? format + ' · Mobile friendly' : 'Mobile friendly';
+        document.getElementById('libraryResFormat').textContent = format ? format + ' · Mobile friendly' : (data.hasHardcopy === '1' ? 'Printed Hard Copy' : 'Free Resource');
         const downloads = parseInt(data.downloads, 10) || 0;
         const downloadsRow = document.getElementById('libraryResDownloadsRow');
         downloadsRow.style.display = downloads > 0 ? 'flex' : 'none';
@@ -149,8 +185,13 @@ document.addEventListener('DOMContentLoaded', function() {
         if (data.downloadUrl) {
             resDl.href = data.downloadUrl;
             resDl.hidden = false;
+            if (resAddDigital) resAddDigital.hidden = false;
         } else {
             resDl.hidden = true;
+            if (resAddDigital) resAddDigital.hidden = true;
+        }
+        if (resAddHardcopy) {
+            resAddHardcopy.hidden = data.hasHardcopy !== '1';
         }
         openModal(resModal);
     }
@@ -175,6 +216,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const bookIdInput = document.getElementById('libraryBookId');
     const deliveryInput = document.getElementById('libraryDeliveryType');
     const editionButtons = bookModal.querySelectorAll('.library__edition');
+    const digitalEdition = document.getElementById('libraryEditionDigital');
     const hardEdition = document.getElementById('libraryEditionHard');
     const hardcopyFields = document.getElementById('hardcopyFields');
     const orderSummary = document.getElementById('orderSummary');
@@ -183,13 +225,25 @@ document.addEventListener('DOMContentLoaded', function() {
     const summaryTotal = document.getElementById('summaryTotal');
     const summaryDeliveryDays = document.getElementById('summaryDeliveryDays');
     const regionSelect = document.getElementById('delivery_region');
+    const countryInput = document.getElementById('delivery_country');
     const submitBtn = document.getElementById('buyNowBtn');
     const btnText = document.getElementById('buyBtnText');
     const btnLoader = document.getElementById('buyBtnLoader');
     const messageDiv = document.getElementById('paymentMessage');
-    const book = { price: 0, hardcopyPrice: 0, hasHardcopy: false, priceLabel: '', edition: 'digital' };
+    const book = { id: null, price: 0, hardcopyPrice: 0, hasDigital: true, hasHardcopy: false, priceLabel: '', edition: 'digital' };
     function fmt(n) {
         return currency + ' ' + n.toFixed(2);
+    }
+    function syncCountryForRegion(selectEl, countryEl) {
+        if (!selectEl || !countryEl || !selectEl.options.length) return;
+        const opt = selectEl.options[selectEl.selectedIndex];
+        const key = (opt.value || '').toLowerCase();
+        const label = (opt.textContent || '').toLowerCase();
+        if (key === 'za' || label.includes('south africa')) {
+            countryEl.value = 'South Africa';
+        } else if (key === 'us' || label.includes('united states')) {
+            countryEl.value = 'United States';
+        }
     }
     function getShippingFee() {
         if (!regionSelect || !regionSelect.options.length) return 0;
@@ -211,6 +265,7 @@ document.addEventListener('DOMContentLoaded', function() {
             el.required = isHard && el.dataset.required !== 'false';
         });
         if (isHard) {
+            syncCountryForRegion(regionSelect, countryInput);
             const shipping = getShippingFee();
             const total = book.hardcopyPrice + shipping;
             summaryBookPrice.textContent = fmt(book.hardcopyPrice);
@@ -238,7 +293,10 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     if (regionSelect) {
-        regionSelect.addEventListener('change', updateSummary);
+        regionSelect.addEventListener('change', function() {
+            syncCountryForRegion(regionSelect, countryInput);
+            updateSummary();
+        });
     }
     document.getElementById('libraryBuyBtn').addEventListener('click', function() {
         updateSummary();
@@ -252,11 +310,13 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     function openBook(btn) {
         const data = btn.dataset;
+        book.id = data.bookId;
         book.price = parseFloat(data.price) || 0;
         book.hardcopyPrice = parseFloat(data.hardcopyPrice) || 0;
+        book.hasDigital = data.hasDigital !== '0';
         book.hasHardcopy = data.hardcopy === '1';
         book.priceLabel = data.priceLabel;
-        book.edition = 'digital';
+        book.edition = book.hasDigital ? 'digital' : 'hard';
         bookIdInput.value = data.bookId;
         document.getElementById('libraryBookTitle').textContent = data.title;
         document.getElementById('libraryBookSub').textContent = data.subtitle || '';
@@ -278,8 +338,9 @@ document.addEventListener('DOMContentLoaded', function() {
         // ─── EDITIONS ───
         document.getElementById('libraryPriceDigital').textContent = data.priceLabel;
         document.getElementById('libraryPriceHard').textContent = data.hardcopyLabel + ' + delivery';
+        if (digitalEdition) digitalEdition.hidden = !book.hasDigital;
         hardEdition.hidden = !book.hasHardcopy;
-        selectEdition(editionButtons[0]);
+        selectEdition(book.hasDigital ? digitalEdition : hardEdition);
         // ─── RESET STATE ───
         messageDiv.innerHTML = '';
         submitBtn.disabled = false;
@@ -350,6 +411,232 @@ document.addEventListener('DOMContentLoaded', function() {
             showError('Payment initiation failed. Please try again.');
         });
     });
+
+    // ─── MULTI-BOOK CART (PAID + FREE) ───
+    const cartModal = document.getElementById('libraryCartModal');
+    const cartOpenBtn = document.getElementById('libraryCartOpen');
+    const cartCountEl = document.getElementById('libraryCartCount');
+    const cartListEl = document.getElementById('libraryCartList');
+    const cartEmptyEl = document.getElementById('libraryCartEmpty');
+    const cartForm = document.getElementById('cartCheckoutForm');
+    const cartCollectionFields = document.getElementById('cartCollectionFields');
+    const cartShippingFields = document.getElementById('cartShippingFields');
+    const cartRegionSelect = document.getElementById('cart_delivery_region');
+    const cartCountryInput = document.getElementById('cart_delivery_country');
+    const cartSummary = document.getElementById('cartSummary');
+    const cartSubtotalEl = document.getElementById('cartSummarySubtotal');
+    const cartShippingRow = document.getElementById('cartSummaryShippingRow');
+    const cartShippingEl = document.getElementById('cartSummaryShipping');
+    const cartTotalEl = document.getElementById('cartSummaryTotal');
+    const cartSubmitBtn = document.getElementById('cartSubmitBtn');
+    const cartBtnText = document.getElementById('cartBtnText');
+    const cartBtnLoader = document.getElementById('cartBtnLoader');
+    const cartMessageEl = document.getElementById('cartMessage');
+    let currentCart = { items: [], item_count: 0, paid_subtotal: 0, needs_shipping_address: false, needs_collection_location: false };
+
+    function csrfToken() {
+        return document.querySelector('meta[name="csrf-token"]').content;
+    }
+
+    function renderCart(cart) {
+        currentCart = cart;
+        if (cartCountEl) cartCountEl.textContent = cart.item_count || 0;
+        if (!cartListEl) return;
+
+        cartListEl.innerHTML = '';
+        const hasItems = cart.items && cart.items.length > 0;
+        cartEmptyEl.hidden = hasItems;
+        cartForm.hidden = !hasItems;
+
+        if (hasItems) {
+            cart.items.forEach(function(item) {
+                const row = document.createElement('div');
+                row.className = 'library__cart-item';
+                const thumbHtml = item.cover_url
+                    ? '<img src="' + item.cover_url + '" alt="">'
+                    : '<span>' + item.title.slice(0, 2).toUpperCase() + '</span>';
+                const qtyControls = item.edition === 'hardcopy'
+                    ? '<div class="library__cart-qty">' +
+                        '<button type="button" data-cart-qty="' + item.key + '" data-delta="-1" aria-label="Decrease quantity">-</button>' +
+                        '<span>' + item.quantity + '</span>' +
+                        '<button type="button" data-cart-qty="' + item.key + '" data-delta="1" aria-label="Increase quantity">+</button>' +
+                      '</div>'
+                    : '';
+                row.innerHTML =
+                    '<div class="library__cart-thumb" style="background:' + item.cover_color + '">' + thumbHtml + '</div>' +
+                    '<div class="library__cart-info">' +
+                        '<strong>' + item.title + '</strong>' +
+                        '<span>' + (item.edition === 'hardcopy' ? 'Hard Copy' : 'Soft Copy') + ' · ' + item.price_label + '</span>' +
+                    '</div>' +
+                    qtyControls +
+                    '<button type="button" class="library__cart-remove" data-cart-remove="' + item.key + '" aria-label="Remove item"><i class="fa-solid fa-trash"></i></button>';
+                cartListEl.appendChild(row);
+            });
+        }
+
+        cartCollectionFields.hidden = !cart.needs_collection_location;
+        cartCollectionFields.querySelectorAll('input').forEach(function(el) {
+            el.required = !!cart.needs_collection_location && el.dataset.required !== 'false';
+        });
+
+        cartShippingFields.hidden = !cart.needs_shipping_address;
+        cartShippingFields.querySelectorAll('input, select').forEach(function(el) {
+            el.required = !!cart.needs_shipping_address && el.dataset.required !== 'false';
+        });
+
+        let shippingFee = 0;
+        if (cart.needs_shipping_address && cartRegionSelect && cartRegionSelect.options.length) {
+            syncCountryForRegion(cartRegionSelect, cartCountryInput);
+            shippingFee = parseFloat(cartRegionSelect.options[cartRegionSelect.selectedIndex].getAttribute('data-fee') || '0');
+        }
+
+        const total = (cart.paid_subtotal || 0) + shippingFee;
+        cartSummary.hidden = !hasItems;
+        cartSubtotalEl.textContent = (cart.paid_subtotal || 0) > 0 ? fmt(cart.paid_subtotal) : 'Free';
+        cartShippingRow.hidden = !cart.needs_shipping_address;
+        cartShippingEl.textContent = fmt(shippingFee);
+        cartTotalEl.textContent = total > 0 ? fmt(total) : 'Free';
+        cartBtnText.innerHTML = total > 0
+            ? '<i class="fa-solid fa-lock"></i> Checkout & Pay ' + fmt(total)
+            : '<i class="fa-solid fa-check"></i> Submit Free Request';
+    }
+
+    function fetchCart() {
+        return fetch(root.dataset.cartUrl, { headers: { 'Accept': 'application/json' } })
+            .then(function(r) { return r.json(); })
+            .then(function(res) { if (res.success) renderCart(res.cart); return res; });
+    }
+
+    function addToCart(bookId, edition, quantity, openAfter) {
+        fetch(root.dataset.cartAddUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken(),
+                'Accept': 'application/json',
+            },
+            body: JSON.stringify({ book_id: bookId, edition: edition, quantity: quantity || 1 }),
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(res) {
+            if (!res.success) {
+                alert(res.message || 'Could not add item to cart.');
+                return;
+            }
+            renderCart(res.cart);
+            if (openAfter) {
+                const currentOpen = root.querySelector('.library__modal.is-open');
+                if (currentOpen && currentOpen !== cartModal) closeModal(currentOpen);
+                openModal(cartModal);
+            }
+        });
+    }
+
+    if (cartOpenBtn) {
+        cartOpenBtn.addEventListener('click', function() {
+            fetchCart().then(function() { openModal(cartModal); });
+        });
+    }
+
+    if (cartRegionSelect) {
+        cartRegionSelect.addEventListener('change', function() {
+            syncCountryForRegion(cartRegionSelect, cartCountryInput);
+            renderCart(currentCart);
+        });
+    }
+
+    if (cartListEl) {
+        cartListEl.addEventListener('click', function(e) {
+            const qtyBtn = e.target.closest('[data-cart-qty]');
+            if (qtyBtn) {
+                const key = qtyBtn.dataset.cartQty;
+                const delta = parseInt(qtyBtn.dataset.delta, 10);
+                const item = (currentCart.items || []).find(function(i) { return i.key === key; });
+                const nextQty = (item ? item.quantity : 1) + delta;
+                fetch(root.dataset.cartUpdateUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken(), 'Accept': 'application/json' },
+                    body: JSON.stringify({ key: key, quantity: nextQty }),
+                }).then(function(r) { return r.json(); }).then(function(res) { if (res.success) renderCart(res.cart); });
+                return;
+            }
+            const remBtn = e.target.closest('[data-cart-remove]');
+            if (remBtn) {
+                fetch(root.dataset.cartRemoveUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken(), 'Accept': 'application/json' },
+                    body: JSON.stringify({ key: remBtn.dataset.cartRemove }),
+                }).then(function(r) { return r.json(); }).then(function(res) { if (res.success) renderCart(res.cart); });
+            }
+        });
+    }
+
+    document.getElementById('libraryBookAddCart')?.addEventListener('click', function() {
+        if (!book.id) return;
+        addToCart(book.id, book.edition === 'hard' ? 'hardcopy' : 'digital', 1, true);
+    });
+
+    resAddHardcopy?.addEventListener('click', function() {
+        if (!activeResourceId) return;
+        addToCart(activeResourceId, 'hardcopy', 1, true);
+    });
+
+    resAddDigital?.addEventListener('click', function() {
+        if (!activeResourceId) return;
+        addToCart(activeResourceId, 'digital', 1, true);
+    });
+
+    root.querySelectorAll('[data-quick-cart]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            addToCart(btn.dataset.quickCart, btn.dataset.edition || 'hardcopy', 1, true);
+        });
+    });
+
+    if (cartForm) {
+        cartForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            cartMessageEl.innerHTML = '';
+            cartSubmitBtn.disabled = true;
+            cartBtnText.hidden = true;
+            cartBtnLoader.hidden = false;
+
+            fetch(cartForm.action, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrfToken(),
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: new FormData(cartForm),
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (data.success && data.redirect_url) {
+                    window.location.href = data.redirect_url;
+                    return;
+                }
+                cartSubmitBtn.disabled = false;
+                cartBtnText.hidden = false;
+                cartBtnLoader.hidden = true;
+                try {
+                    const widget = cartForm.querySelector('.cf-turnstile');
+                    if (window.turnstile && widget && widget.querySelector('iframe')) {
+                        window.turnstile.reset(widget);
+                    }
+                } catch (err) {}
+                cartMessageEl.innerHTML = '<div class="library__message-error"><i class="fa-solid fa-circle-exclamation"></i> ' + (data.message || 'Could not complete checkout. Please check your details.') + '</div>';
+            })
+            .catch(function() {
+                cartSubmitBtn.disabled = false;
+                cartBtnText.hidden = false;
+                cartBtnLoader.hidden = true;
+                cartMessageEl.innerHTML = '<div class="library__message-error"><i class="fa-solid fa-circle-exclamation"></i> Request failed. Please try again.</div>';
+            });
+        });
+    }
+
+    fetchCart();
+
     // ─── OPEN FROM ?open=SLUG (OLD DETAIL PAGE LINKS) ───
     const openSlug = new URLSearchParams(window.location.search).get('open');
     if (openSlug) {

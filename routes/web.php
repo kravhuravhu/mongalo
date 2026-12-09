@@ -11,6 +11,7 @@ use App\Http\Controllers\Web\ResourceController;
 use App\Http\Controllers\Web\ContactController;
 use App\Http\Controllers\Web\InviteController;
 use App\Http\Controllers\Web\PaymentController;
+use App\Http\Controllers\Web\CartController;
 use App\Http\Controllers\Web\PrivacyController;
 use App\Http\Controllers\Web\TermsController;
 
@@ -66,6 +67,18 @@ Route::get('/contact', [ContactController::class, 'index'])
 Route::post('/contact', [ContactController::class, 'send'])
     ->name('contact.send')
     ->middleware('rate.limit:contact');
+
+// ─── CART ROUTES (PAID + FREE BOOKS) ───
+Route::prefix('cart')->name('cart.')->group(function () {
+    Route::get('/', [CartController::class, 'index'])->name('index');
+    Route::post('/add', [CartController::class, 'add'])->name('add');
+    Route::post('/update', [CartController::class, 'update'])->name('update');
+    Route::post('/remove', [CartController::class, 'remove'])->name('remove');
+    Route::post('/clear', [CartController::class, 'clear'])->name('clear');
+    Route::post('/checkout', [CartController::class, 'checkout'])
+        ->name('checkout')
+        ->middleware('rate.limit:payment');
+});
 
 // ─── PAYMENT ROUTES ───
 Route::prefix('payment')->name('payment.')->group(function () {

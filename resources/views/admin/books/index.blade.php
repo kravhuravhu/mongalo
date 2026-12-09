@@ -56,7 +56,7 @@
             </a>
         @endif
         
-        <span class="books-index__filter-count">{{ $books->total() }} books</span>
+        <span class="books-index__filter-count">{{ $books->total() }} {{ Str::plural('book', $books->total()) }}</span>
     </div>
 
     {{-- ─── BOOKS TABLE ─── --}}

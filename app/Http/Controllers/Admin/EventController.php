@@ -32,19 +32,17 @@ class EventController extends Controller
         
         // ─── FILTER ───
         if ($request->filter === 'upcoming') {
-            $query->where('is_past', false)->where('date', '>=', Carbon::today());
+            $query->live();
         } elseif ($request->filter === 'past') {
-            $query->where(function($q) {
-                $q->where('is_past', true)->orWhere('date', '<', Carbon::today());
-            });
+            $query->archived();
         }
         // ─── SORT BY LATEST ───
         $query->orderBy('date', 'desc');
         $events = $query->paginate(20);
         
         // ─── GET COUNTS FOR DISPLAY ───
-        $upcomingCount = Event::where('is_past', false)->where('date', '>=', Carbon::today())->count();
-        $pastCount = Event::where('is_past', true)->orWhere('date', '<', Carbon::today())->count();
+        $upcomingCount = Event::live()->count();
+        $pastCount = Event::archived()->count();
         
         // ─── AJAX REQUEST ───
         if ($request->ajax()) {
@@ -81,7 +79,7 @@ class EventController extends Controller
 
         $event = Event::create([
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => Event::generateUniqueSlug($request->title),
             'description' => $request->description,
             'date' => $request->date,
             'time' => $request->time,
@@ -128,7 +126,7 @@ class EventController extends Controller
 
         $event->update([
             'title' => $request->title,
-            'slug' => Str::slug($request->title),
+            'slug' => Event::generateUniqueSlug($request->title, $event->id),
             'description' => $request->description,
             'date' => $request->date,
             'time' => $request->time,
@@ -261,7 +259,8 @@ class EventController extends Controller
     protected function inRules(): array
     {
         return [
-            'category' => 'required|in:' . implode(',', array_keys(config('in.brands.community.event_categories'))),
+            'category' => 'required|string|max:60',
+            'custom_category' => 'nullable|string|max:60',
             'poster_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:6144',
             'recurrence' => 'required|in:none,daily,weekly,monthly,yearly',
             'recurrence_interval' => 'nullable|integer|min:1|max:52',
@@ -284,9 +283,13 @@ class EventController extends Controller
     protected function inFields(Request $request, ?Event $event = null): array
     {
         $recurring = $request->recurrence && $request->recurrence !== 'none';
+        $category = trim((string) $request->input('category', 'other'));
+        if ($category === 'other' && $request->filled('custom_category')) {
+            $category = Str::slug($request->input('custom_category'), '_') ?: 'other';
+        }
         
         $fields = [
-            'category' => $request->category,
+            'category' => $category,
             'recurrence' => $request->recurrence,
             'recurrence_interval' => $recurring ? max(1, (int) $request->recurrence_interval) : 1,
             'recurrence_weekdays' => ($recurring && $request->recurrence === 'weekly' && $request->recurrence_weekdays)

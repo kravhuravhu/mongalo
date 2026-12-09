@@ -29,6 +29,12 @@ class BaptismController extends Controller
 
     public function request(BaptismRequest $request)
     {
+        $request->validate([
+            'cf-turnstile-response' => ['required', new Turnstile],
+        ], [], [
+            'cf-turnstile-response' => 'human verification',
+        ]);
+
         $validated = $request->validated();
 
         // Format phone number
@@ -42,10 +48,7 @@ class BaptismController extends Controller
             'preferred_date' => $validated['preferred_date'] ?? null,
             'message' => $validated['message'] ?? null,
             'status' => 'pending',
-            'cf-turnstile-response' => ['required', new Turnstile],
-                ], [], [
-                    'cf-turnstile-response' => 'human verification',
-            ]);
+        ]);
 
         // ─── SEND ADMIN NOTIFICATION ───
         $this->notificationService->notifyNewBaptism($baptism);

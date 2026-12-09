@@ -47,8 +47,8 @@
 
             {{-- ─── PRICE ─── --}}
             <div class="form-group">
-                <label for="price">Price (ZAR) <span class="required">*</span></label>
-                <input type="number" name="price" id="price" placeholder="199.99" step="0.01" min="0" value="{{ old('price', $book->getRawOriginal('price') ?? 0) }}" required>
+                <label for="price">Digital Price (ZAR)</label>
+                <input type="number" name="price" id="price" placeholder="199.99" step="0.01" min="0" value="{{ old('price', $book->getRawOriginal('price') ?? 0) }}">
                 @error('price')
                     <span class="form-error">{{ $message }}</span>
                 @enderror
@@ -62,6 +62,9 @@
                     <div class="books-form__current-cover">
                         <img src="{{ asset('storage/books/covers/' . $book->cover_image) }}" alt="{{ $book->title }}">
                         <span>Current cover image</span>
+                        <label style="display: flex; align-items: center; gap: 6px; margin-top: 8px; text-transform: none; cursor: pointer;">
+                            <input type="checkbox" name="remove_cover_image" value="1"> Remove current cover image
+                        </label>
                     </div>
                 </div>
             @endif
@@ -98,6 +101,9 @@
                         <div>
                             <strong>{{ $book->title }}.{{ $book->file_type }}</strong>
                             <span>{{ $book->file_size ?? 'File uploaded' }}</span>
+                            <label style="display: flex; align-items: center; gap: 6px; margin-top: 6px; text-transform: none; cursor: pointer;">
+                                <input type="checkbox" name="remove_book_file" value="1"> Remove soft copy file (convert to cover / hard-copy only)
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -105,24 +111,10 @@
 
             {{-- ─── BOOK FILE ─── --}}
             <div class="form-group">
-                <label for="book_file">Book File</label>
+                <label for="book_file">Soft Copy File (Optional)</label>
                 <input type="file" name="book_file" id="book_file" accept=".pdf,.epub,.mobi,.docx" class="file-input">
-                <span class="form-help">Upload a new file to replace the current one (PDF, EPUB, MOBI, DOCX). Max 50MB</span>
+                <span class="form-help">Optional (PDF, EPUB, MOBI, DOCX, max 50MB). File type is detected automatically from the uploaded file.</span>
                 @error('book_file')
-                    <span class="form-error">{{ $message }}</span>
-                @enderror
-            </div>
-
-            {{-- ─── FILE TYPE ─── --}}
-            <div class="form-group" style="max-width: 200px;">
-                <label for="file_type">File Type <span class="required">*</span></label>
-                <select name="file_type" id="file_type" required>
-                    <option value="pdf" {{ old('file_type', $book->file_type) === 'pdf' ? 'selected' : '' }}>PDF</option>
-                    <option value="epub" {{ old('file_type', $book->file_type) === 'epub' ? 'selected' : '' }}>EPUB</option>
-                    <option value="mobi" {{ old('file_type', $book->file_type) === 'mobi' ? 'selected' : '' }}>MOBI</option>
-                    <option value="docx" {{ old('file_type', $book->file_type) === 'docx' ? 'selected' : '' }}>DOCX</option>
-                </select>
-                @error('file_type')
                     <span class="form-error">{{ $message }}</span>
                 @enderror
             </div>
@@ -154,11 +146,11 @@
                         <input type="checkbox" name="offers_hardcopy" value="1" id="offersHardcopy" {{ $hardcopyVisible ? 'checked' : '' }}>
                         Offer a hard copy of this book
                     </label>
-                    <span class="form-help">Users can choose to receive a printed copy in the post — shipping is calculated separately at checkout</span>
+                    <span class="form-help">Users can request or order a printed copy (free resources require collection registration only; paid books include shipping at checkout)</span>
                 </div>
 
-                <div class="form-group books-form__hardcopy-price {{ $hardcopyVisible ? 'books-form__hardcopy-price--visible' : '' }}" id="hardcopyPriceGroup">
-                    <label for="hardcopy_price">Hard copy price (ZAR) <span class="required">*</span></label>
+                <div class="form-group books-form__hardcopy-price {{ ($hardcopyVisible && !$book->is_free) ? 'books-form__hardcopy-price--visible' : '' }}" id="hardcopyPriceGroup">
+                    <label for="hardcopy_price">Hard copy price (ZAR)</label>
                     <input type="number" name="hardcopy_price" id="hardcopy_price" placeholder="250.00" step="0.01" min="0" value="{{ old('hardcopy_price', $book->hardcopy_price) }}">
                     @error('hardcopy_price')
                         <span class="form-error">{{ $message }}</span>
@@ -170,24 +162,33 @@
                 </div>
             </div>
 
-            {{-- ─── CATEGORY (shown when Free Resource is checked) ─── --}}
+            {{-- ─── CATEGORY ─── --}}
             @php
-                $categoryVisible = old('is_free', $book->is_free);
+                $stdCats = \App\Models\Book::standardCategories();
+                $rawCat = old('category', $book->category);
+                $isCustomCat = $rawCat && !array_key_exists($rawCat, $stdCats);
+                $selectedCat = $isCustomCat ? 'other' : $rawCat;
+                $customCatVal = old('custom_category', $isCustomCat ? $book->category_label : '');
             @endphp
-            <div class="form-group books-form__category-group {{ $categoryVisible ? 'books-form__category-group--visible' : '' }}" id="categoryGroup">
-                <label for="category">Resource Category</label>
+            <div class="form-group books-form__category-group books-form__category-group--visible" id="categoryGroup">
+                <label for="category">Category</label>
                 <select name="category" id="category">
                     <option value="">Select category...</option>
-                    <option value="booklet" {{ old('category', $book->category) === 'booklet' ? 'selected' : '' }}>Booklet</option>
-                    <option value="pamphlet" {{ old('category', $book->category) === 'pamphlet' ? 'selected' : '' }}>Pamphlet</option>
-                    <option value="bible" {{ old('category', $book->category) === 'bible' ? 'selected' : '' }}>Bible</option>
-                    <option value="study_guide" {{ old('category', $book->category) === 'study_guide' ? 'selected' : '' }}>Study Guide</option>
-                    <option value="other" {{ old('category', $book->category) === 'other' ? 'selected' : '' }}>Other</option>
+                    <option value="booklet" {{ $selectedCat === 'booklet' ? 'selected' : '' }}>Booklet</option>
+                    <option value="pamphlet" {{ $selectedCat === 'pamphlet' ? 'selected' : '' }}>Pamphlet</option>
+                    <option value="bible" {{ $selectedCat === 'bible' ? 'selected' : '' }}>Bible</option>
+                    <option value="study_guide" {{ $selectedCat === 'study_guide' ? 'selected' : '' }}>Study Guide</option>
+                    <option value="other" {{ $selectedCat === 'other' ? 'selected' : '' }}>Other (specify or general)</option>
                 </select>
                 @error('category')
                     <span class="form-error">{{ $message }}</span>
                 @enderror
-                <span class="form-help">Used to filter resources on the public Free Resources page</span>
+                <span class="form-help">Used to filter resources on the public library page</span>
+            </div>
+
+            <div class="form-group" id="customCategoryGroup" style="{{ $selectedCat === 'other' ? '' : 'display: none;' }}">
+                <label for="custom_category">Custom Category Name (Optional)</label>
+                <input type="text" name="custom_category" id="custom_category" placeholder="e.g. Devotional, Testimony" value="{{ $customCatVal }}" maxlength="60">
             </div>
 
             {{-- ─── SORT ORDER ─── --}}
@@ -260,27 +261,27 @@
             });
         }
 
-        /* ─── CATEGORY TOGGLE ─── */
+        /* ─── FREE / HARDCOPY PRICE SYNC ─── */
         const isFreeCheckbox = document.getElementById('bookIsFree');
-        const categoryGroup = document.getElementById('categoryGroup');
-
-        if (isFreeCheckbox && categoryGroup) {
-            isFreeCheckbox.addEventListener('change', function() {
-                if (this.checked) {
-                    categoryGroup.classList.add('books-form__category-group--visible');
-                } else {
-                    categoryGroup.classList.remove('books-form__category-group--visible');
-                }
-            });
-        }
-
-        /* ─── HARDCOPY TOGGLE ─── */
         const offersHardcopy = document.getElementById('offersHardcopy');
         const hardcopyPriceGroup = document.getElementById('hardcopyPriceGroup');
 
-        if (offersHardcopy && hardcopyPriceGroup) {
-            offersHardcopy.addEventListener('change', function () {
-                hardcopyPriceGroup.classList.toggle('books-form__hardcopy-price--visible', this.checked);
+        function syncHardcopyPrice() {
+            if (!hardcopyPriceGroup) return;
+            const show = offersHardcopy && offersHardcopy.checked && !(isFreeCheckbox && isFreeCheckbox.checked);
+            hardcopyPriceGroup.classList.toggle('books-form__hardcopy-price--visible', show);
+        }
+
+        if (isFreeCheckbox) isFreeCheckbox.addEventListener('change', syncHardcopyPrice);
+        if (offersHardcopy) offersHardcopy.addEventListener('change', syncHardcopyPrice);
+        syncHardcopyPrice();
+
+        /* ─── CUSTOM CATEGORY TOGGLE ─── */
+        const categorySelect = document.getElementById('category');
+        const customCategoryGroup = document.getElementById('customCategoryGroup');
+        if (categorySelect && customCategoryGroup) {
+            categorySelect.addEventListener('change', function () {
+                customCategoryGroup.style.display = this.value === 'other' ? 'block' : 'none';
             });
         }
     });

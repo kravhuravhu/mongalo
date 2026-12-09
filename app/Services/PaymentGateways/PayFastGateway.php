@@ -163,6 +163,14 @@ class PayFastGateway extends BasePaymentGateway
     /* ─── BUILD PAYLOAD ─── */
     private function buildPayload(Order $order, array $data = []): array
     {
+        $order->loadMissing('items', 'book');
+        $itemCount = $order->items->count();
+        if ($itemCount > 1) {
+            $itemName = ($order->book->title ?? 'Book Order') . ' (+' . ($itemCount - 1) . ' more)';
+        } else {
+            $itemName = ($order->book->title ?? 'Book Purchase') . ($order->isHardcopy() ? ' | Hard copy' : '');
+        }
+
         $payload = [
             // ─── MERCHANT DETAILS ───
             'merchant_id' => $this->config['merchant_id'],
@@ -171,7 +179,7 @@ class PayFastGateway extends BasePaymentGateway
             // ─── ORDER DETAILS ───
             'm_payment_id' => $order->order_number,
             'amount' => number_format($order->amount, 2, '.', ''),
-            'item_name' => ($order->book->title ?? 'Book Purchase') . ($order->isHardcopy() ? ' | Hard copy' : ''),
+            'item_name' => $itemName,
             // ─── BUYER DETAILS ───
             'name_first' => explode(' ', $order->buyer_name)[0] ?? $order->buyer_name,
             'name_last' => explode(' ', $order->buyer_name)[1] ?? '',

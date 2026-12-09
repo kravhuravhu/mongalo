@@ -9,6 +9,7 @@ class Order extends Model
 {
     protected $fillable = [
         'order_number',
+        'order_type',
         'book_id',
         'buyer_name',
         'buyer_email',
@@ -22,6 +23,8 @@ class Order extends Model
         'tracking_number',
         'shipped_at',
         'delivered_at',
+        'collection_batch_id',
+        'batch_notified_at',
         'transaction_id',
         'download_token',
         'download_count',
@@ -39,6 +42,7 @@ class Order extends Model
         'delivery_postal_code',
         'delivery_country',
         'delivery_notes',
+        'collection_location',
     ];
 
     protected $casts = [
@@ -49,6 +53,7 @@ class Order extends Model
         'expires_at'     => 'datetime',
         'shipped_at'     => 'datetime',
         'delivered_at'   => 'datetime',
+        'batch_notified_at' => 'datetime',
     ];
 
     protected $table = 'orders';
@@ -70,6 +75,16 @@ class Order extends Model
         return $this->belongsTo(Book::class);
     }
 
+    public function items()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function collectionBatch()
+    {
+        return $this->belongsTo(CollectionBatch::class, 'collection_batch_id');
+    }
+
     /* ─── SCOPES ─── */
     public function scopePending($query)
     {
@@ -79,6 +94,16 @@ class Order extends Model
     public function scopePaid($query)
     {
         return $query->where('payment_status', 'paid');
+    }
+
+    public function scopeFreeRequests($query)
+    {
+        return $query->where('order_type', 'free_request');
+    }
+
+    public function scopeAwaitingCollection($query)
+    {
+        return $query->where('fulfillment_status', 'awaiting_collection');
     }
 
     public function scopeValid($query)
@@ -122,6 +147,32 @@ class Order extends Model
         return $this->delivery_type !== 'hardcopy';
     }
 
+    public function isFreeRequest(): bool
+    {
+        return $this->order_type === 'free_request' || $this->payment_status === 'free';
+    }
+
+    public function isBatched(): bool
+    {
+        return !is_null($this->batch_notified_at) || !is_null($this->collection_batch_id);
+    }
+
+    public function hasHardcopyItems(): bool
+    {
+        if ($this->relationLoaded('items') && $this->items->isNotEmpty()) {
+            return $this->items->contains(fn ($item) => $item->edition === 'hardcopy');
+        }
+        return $this->isHardcopy();
+    }
+
+    public function hasDigitalItems(): bool
+    {
+        if ($this->relationLoaded('items') && $this->items->isNotEmpty()) {
+            return $this->items->contains(fn ($item) => $item->edition === 'digital');
+        }
+        return $this->isDigital();
+    }
+
     /**
      * Whether this order still needs to be physically fulfilled.
      */
@@ -153,6 +204,7 @@ class Order extends Model
             $this->delivery_postal_code,
             $this->delivery_country,
         ]);
+        if (empty($parts) && $this->collection_location) { return $this->collection_location; }
 
         return implode("\n", $parts);
     }

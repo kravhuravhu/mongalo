@@ -37,7 +37,7 @@
             @endif
         </td>
         <td>
-            @if($event->is_past)
+            @if($event->effective_is_past)
                 <span class="badge badge-completed">Past</span>
             @else
                 <span class="badge badge-contacted">Upcoming</span>
