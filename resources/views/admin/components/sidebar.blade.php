@@ -3,6 +3,7 @@
     $unreadMessages = App\Models\ContactMessage::where('status', 'unread')->count();
     $pendingInvites = App\Models\InviteRequest::where('status', 'pending')->count();
     $pendingOrders = App\Models\Order::where('payment_status', 'pending')->count();
+    $awaitingCollections = App\Models\Order::where('fulfillment_status', 'awaiting_collection')->whereNull('batch_notified_at')->count();
 @endphp
 
 <aside class="admin-sidebar">
@@ -40,11 +41,20 @@
         <span class="nav-label">Engagement</span>
 
         <a href="{{ route('admin.orders.index') }}" 
-           class="nav-item {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
+           class="nav-item {{ (request()->routeIs('admin.orders.index') || request()->routeIs('admin.orders.show')) ? 'active' : '' }}">
             <i class="fas fa-shopping-cart"></i>
             <span>Orders</span>
             @if($pendingOrders > 0)
                 <span class="nav-badge">{{ $pendingOrders }}</span>
+            @endif
+        </a>
+
+        <a href="{{ route('admin.orders.collections') }}"
+           class="nav-item {{ request()->routeIs('admin.orders.collections*') ? 'active' : '' }}">
+            <i class="fas fa-box-open"></i>
+            <span>Free Collections</span>
+            @if($awaitingCollections > 0)
+                <span class="nav-badge">{{ $awaitingCollections }}</span>
             @endif
         </a>
 

@@ -49,10 +49,19 @@
                                     <td style="color: #6A6A7A; font-weight: 500; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08);">Order Number</td>
                                     <td style="font-weight: 600; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08); text-align: right; font-family: monospace; color: #B8926A;">{{ $orderNumber }}</td>
                                 </tr>
-                                <tr>
-                                    <td style="color: #6A6A7A; font-weight: 500; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08);">Book</td>
-                                    <td style="font-weight: 600; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08); text-align: right; color: #0A1F33;">{{ $book->title }}</td>
-                                </tr>
+                                @if(isset($items) && $items->count() > 0)
+                                    @foreach($items as $item)
+                                        <tr>
+                                            <td style="color: #6A6A7A; font-weight: 500; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08);">{{ $item->title }} ({{ ucfirst($item->edition) }} &times; {{ $item->quantity }})</td>
+                                            <td style="font-weight: 600; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08); text-align: right; color: #0A1F33;">{{ $item->is_free ? 'Free' : 'R' . number_format($item->unit_price * $item->quantity, 2) }}</td>
+                                        </tr>
+                                    @endforeach
+                                @else
+                                    <tr>
+                                        <td style="color: #6A6A7A; font-weight: 500; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08);">Book</td>
+                                        <td style="font-weight: 600; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08); text-align: right; color: #0A1F33;">{{ $book->title ?? 'Book' }}</td>
+                                    </tr>
+                                @endif
                                 <tr>
                                     <td style="color: #6A6A7A; font-weight: 500; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08);">Amount Paid</td>
                                     <td style="font-weight: 700; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(184, 146, 106, 0.08); text-align: right; color: #B8926A;">R{{ number_format($order->amount, 2) }}</td>
@@ -91,13 +100,23 @@
                 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background: rgba(184, 146, 106, 0.06); border-radius: 12px; padding: 26px; border: 2px solid rgba(184, 146, 106, 0.1); text-align: center; margin-bottom: 18px;">
                     <tr>
                         <td align="center">
-                            <div style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 18px; color: #0A1F33; margin: 0 0 6px 0;">Download Your Book</div>
+                            <div style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 18px; color: #0A1F33; margin: 0 0 6px 0;">Download Your Books</div>
                             <p style="color: #6A6A7A; font-size: 14px; margin: 0 0 18px 0; line-height: 1.6;">
-                                Click the button below to download <strong style="color: #0A1F33;">{{ $book->title }}</strong> instantly.
+                                Click below to download your digital copy instantly.
                             </p>
-                            <a href="{{ $downloadUrl }}" style="display: inline-block; padding: 13px 40px; border-radius: 50px; background: #B8926A; color: #ffffff; font-family: 'Montserrat', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.05em; text-decoration: none; border: none; cursor: pointer; text-align: center;">
-                                Download Book
-                            </a>
+                            @if(isset($digitalItems) && $digitalItems->isNotEmpty())
+                                @foreach($digitalItems as $dItem)
+                                    <p style="margin: 8px 0;">
+                                        <a href="{{ route('payment.download', $dItem->download_token) }}" style="display: inline-block; padding: 12px 32px; border-radius: 50px; background: #B8926A; color: #ffffff; font-family: 'Montserrat', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.05em; text-decoration: none;">
+                                            Download {{ $dItem->title }}
+                                        </a>
+                                    </p>
+                                @endforeach
+                            @else
+                                <a href="{{ $downloadUrl }}" style="display: inline-block; padding: 13px 40px; border-radius: 50px; background: #B8926A; color: #ffffff; font-family: 'Montserrat', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.05em; text-decoration: none; border: none; cursor: pointer; text-align: center;">
+                                    Download Book
+                                </a>
+                            @endif
                             <p style="font-size: 12px; color: #6A6A7A; margin: 14px 0 0 0;">
                                 This link is unique to you. Do not share it.
                             </p>

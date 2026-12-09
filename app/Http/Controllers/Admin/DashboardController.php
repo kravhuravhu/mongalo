@@ -22,6 +22,7 @@ class DashboardController extends Controller
         $paidOrders = Order::where('payment_status', 'paid')->count();
         $pendingOrders = Order::where('payment_status', 'pending')->count();
         $failedOrders = Order::where('payment_status', 'failed')->count();
+        $refundedOrders = Order::where('payment_status', 'refunded')->count();
         $totalRevenue = Order::where('payment_status', 'paid')->sum('amount');
         $totalRegistrations = EventRegistration::count();
 
@@ -65,6 +66,7 @@ class DashboardController extends Controller
             'pending_orders' => $pendingOrders,
             'paid_orders' => $paidOrders,
             'failed_orders' => $failedOrders,
+            'refunded_orders' => $refundedOrders,
             'total_revenue' => $totalRevenue,
             'orders_change' => $this->calculatePercentageChange($previousOrders, $currentOrders),
             'revenue_change' => $this->calculatePercentageChange($previousRevenue, $currentRevenue),
@@ -73,6 +75,7 @@ class DashboardController extends Controller
             'pending_percentage' => $totalOrders > 0 ? round(($pendingOrders / $totalOrders) * 100, 1) : 0,
             'paid_percentage' => $totalOrders > 0 ? round(($paidOrders / $totalOrders) * 100, 1) : 0,
             'failed_percentage' => $totalOrders > 0 ? round(($failedOrders / $totalOrders) * 100, 1) : 0,
+            'refunded_percentage' => $totalOrders > 0 ? round(($refundedOrders / $totalOrders) * 100, 1) : 0,
         ];
 
         // ─── GET DATE RANGE FOR CHARTS ───
@@ -85,19 +88,18 @@ class DashboardController extends Controller
         $ordersEndDate = $request->get('orders_end_date');
 
         list($revenueLabels, $revenueData, $revenueStart, $revenueEnd) = $this->getChartData(
-            $revenueRange, $revenueStartDate, $revenueEndDate
+            $revenueRange, $revenueStartDate, $revenueEndDate, 'revenue'
         );
 
         list($ordersLabels, $ordersData, $ordersStart, $ordersEnd) = $this->getChartData(
-            $ordersRange, $ordersStartDate, $ordersEndDate
+            $ordersRange, $ordersStartDate, $ordersEndDate, 'count'
         );
 
         $hasRevenueData = collect($revenueData)->sum() > 0;
         $hasOrdersData = collect($ordersData)->sum() > 0;
 
         // ─── UPCOMING EVENTS ───
-        $upcomingEvents = Event::where('is_past', false)
-            ->where('date', '>=', Carbon::today())
+        $upcomingEvents = Event::live()
             ->orderBy('date')
             ->limit(6)
             ->get()
@@ -152,7 +154,7 @@ class DashboardController extends Controller
     }
 
     /* ─── GET CHART DATA ─── */
-    private function getChartData($range, $startDate, $endDate)
+    private function getChartData($range, $startDate, $endDate, string $metric = 'revenue')
     {
         if ($range === 'custom' && $startDate && $endDate) {
             $start = Carbon::parse($startDate)->startOfDay();
@@ -188,9 +190,14 @@ class DashboardController extends Controller
                 $monthEnd = $date->copy()->endOfMonth();
 
                 $labels[] = $date->format('M Y');
-                $data[] = Order::where('payment_status', 'paid')
-                    ->whereBetween('created_at', [$monthStart, $monthEnd])
-                    ->sum('amount');
+                if ($metric === 'count') {
+                    $data[] = Order::whereBetween('created_at', [$monthStart, $monthEnd])
+                        ->count();
+                } else {
+                    $data[] = (float) Order::where('payment_status', 'paid')
+                        ->whereBetween('created_at', [$monthStart, $monthEnd])
+                        ->sum('amount');
+                }
             }
         } else {
             for ($i = 0; $i < $days; $i++) {
@@ -199,9 +206,14 @@ class DashboardController extends Controller
                 $dayEnd = $date->copy()->endOfDay();
 
                 $labels[] = $date->format('d M');
-                $data[] = Order::where('payment_status', 'paid')
-                    ->whereBetween('created_at', [$dayStart, $dayEnd])
-                    ->sum('amount');
+                if ($metric === 'count') {
+                    $data[] = Order::whereBetween('created_at', [$dayStart, $dayEnd])
+                        ->count();
+                } else {
+                    $data[] = (float) Order::where('payment_status', 'paid')
+                        ->whereBetween('created_at', [$dayStart, $dayEnd])
+                        ->sum('amount');
+                }
             }
         }
 

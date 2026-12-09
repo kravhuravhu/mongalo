@@ -53,7 +53,7 @@
         @endif
 
         <span class="events-index__filter-count">
-            {{ $events->total() }} events
+            {{ $events->total() }} {{ Str::plural('event', $events->total()) }}
             <span style="font-size: 0.65rem; color: var(--muted); margin-left: 8px;">
                 ({{ $upcomingCount ?? 0 }} upcoming · {{ $pastCount ?? 0 }} past)
             </span>

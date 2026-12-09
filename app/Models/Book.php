@@ -47,7 +47,7 @@ class Book extends Model
         parent::boot();
         static::creating(function ($book) {
             if (empty($book->slug)) {
-                $book->slug = Str::slug($book->title);
+                $book->slug = static::generateUniqueSlug($book->title);
             }
         });
 
@@ -61,10 +61,32 @@ class Book extends Model
         });
     }
 
+    public static function generateUniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($title) ?: 'book';
+        $slug = $base;
+        $suffix = 2;
+
+        while (
+            static::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $suffix++;
+        }
+
+        return $slug;
+    }
+
     /* ─── RELATIONSHIPS ─── */
     public function orders()
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function orderItems()
+    {
+        return $this->hasMany(OrderItem::class);
     }
 
     /* ─── ACCESSORS ─── */
@@ -99,12 +121,17 @@ class Book extends Model
 
     public function getIsPurchasableAttribute()
     {
-        return $this->price > 0 && !$this->is_free;
+        if ($this->is_free) {
+            return false;
+        }
+
+        return ($this->raw_price > 0 && $this->is_downloadable)
+            || ($this->has_hardcopy_option && $this->hardcopy_price_raw > 0);
     }
 
     public function getIsDownloadableAttribute()
     {
-        return $this->book_file !== null;
+        return !empty($this->book_file);
     }
 
     /* ─── SCOPES WITH CACHE ─── */
@@ -161,14 +188,29 @@ class Book extends Model
     /* ─── CATEGORY LABEL ─── */
     public function getCategoryLabelAttribute()
     {
+        if (empty($this->category)) {
+            return 'Resource';
+        }
+
         return match ($this->category) {
             'booklet'     => 'Booklet',
             'pamphlet'    => 'Pamphlet',
             'bible'       => 'Bible',
             'study_guide' => 'Study Guide',
-            'other'       => 'Resource',
-            default       => 'Resource',
+            'other'       => 'Other',
+            default       => Str::title(str_replace(['_', '-'], ' ', $this->category)),
         };
+    }
+
+    public static function standardCategories(): array
+    {
+        return [
+            'booklet'     => 'Booklet',
+            'pamphlet'    => 'Pamphlet',
+            'bible'       => 'Bible',
+            'study_guide' => 'Study Guide',
+            'other'       => 'Other',
+        ];
     }
 
     /* ─── HARD COPY ACCESSORS ─── */
@@ -180,6 +222,10 @@ class Book extends Model
         // ─── RESPECT THE GLOBAL SWITCH ───
         if (!settings('books.hardcopy_global_on', true)) {
             return false;
+        }
+
+        if ($this->is_free) {
+            return (bool) $this->offers_hardcopy || !$this->is_downloadable;
         }
 
         return (bool) $this->offers_hardcopy;
@@ -199,6 +245,9 @@ class Book extends Model
      */
     public function getFormattedHardcopyPriceAttribute(): string
     {
+        if ($this->is_free) {
+            return 'Free';
+        }
         if ($this->hardcopy_price_raw <= 0) {
             return '—';
         }

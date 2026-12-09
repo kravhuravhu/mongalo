@@ -6,6 +6,7 @@ use App\Contracts\PaymentGatewayInterface;
 use App\Mail\OrderConfirmation;
 use App\Models\Book;
 use App\Models\Order;
+use App\Models\OrderItem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -120,6 +121,17 @@ class PaymentService
 
         // ─── CREATE ORDER ───
         $order = Order::create($orderData);
+
+        OrderItem::create([
+            'order_id'       => $order->id,
+            'book_id'        => $book->id,
+            'title'          => $book->title,
+            'edition'        => $deliveryType === 'hardcopy' ? 'hardcopy' : 'digital',
+            'quantity'       => 1,
+            'unit_price'     => $deliveryType === 'hardcopy' ? ($hardcopyPrice ?? (float) $book->price) : (float) $book->price,
+            'is_free'        => false,
+            'download_token' => $deliveryType === 'digital' ? $order->download_token : null,
+        ]);
 
         // ─── INITIATE PAYMENT ───
         try {

@@ -7,7 +7,6 @@ use Illuminate\Http\Request;
 
 class LibraryController extends Controller
 {
-    // ─── VALID CATEGORIES ───
     protected array $categories = ['booklet', 'pamphlet', 'bible', 'study_guide', 'other'];
     
     public function books(Request $request)
@@ -25,10 +24,6 @@ class LibraryController extends Controller
         // ─── GET CATEGORY FROM QUERY ───
         $category = $request->get('cat', 'all');
 
-        if ($category !== 'all' && !in_array($category, $this->categories)) {
-            $category = 'all';
-        }
-
         // ─── PAID BOOKS ───
         $paidBooks = Book::getCachedPaidBooks();
 
@@ -38,12 +33,38 @@ class LibraryController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
+        // ─── INCLUDE STANDARD + ANY CUSTOM CATEGORIES PRESENT ON RESOURCES ───
+        $customCategories = $resources->pluck('category')
+            ->filter(fn ($cat) => $cat && !in_array($cat, $this->categories, true))
+            ->unique()
+            ->values()
+            ->all();
+
+        $allCategories = array_merge($this->categories, $customCategories);
+
+        if ($category !== 'all' && !in_array($category, $allCategories, true)) {
+            $category = 'all';
+        }
+
         // ─── CATEGORY COUNTS ───
         $counts = ['all' => $resources->count()];
         
-        foreach ($this->categories as $key) {
+        foreach ($allCategories as $key) {
             $counts[$key] = $resources->where('category', $key)->count();
         }
-        return view('public.library.v160.index', compact('tab', 'paidBooks', 'resources', 'counts', 'category'));
+
+        $chips = [
+            'all'         => 'All Resources',
+            'pamphlet'    => 'Pamphlets',
+            'booklet'     => 'Booklets',
+            'study_guide' => 'Study Guides',
+            'bible'       => 'Bibles',
+            'other'       => 'Others',
+        ];
+        foreach ($customCategories as $custom) {
+            $chips[$custom] = \Illuminate\Support\Str::title(str_replace(['_', '-'], ' ', $custom));
+        }
+
+        return view('public.library.v160.index', compact('tab', 'paidBooks', 'resources', 'counts', 'category', 'chips'));
     }
 }

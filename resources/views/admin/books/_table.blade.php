@@ -28,7 +28,7 @@
             @endif
         </td>
         <td>
-            @if($book->is_free && $book->category)
+            @if($book->category)
                 <span class="badge badge-featured">
                     {{ $book->category_label }}
                 </span>
@@ -46,11 +46,15 @@
         <td>
             @if($book->book_file)
                 <span class="badge badge-free">
-                    <i class="fas fa-check-circle"></i> {{ strtoupper($book->file_type) }}
+                    <i class="fas fa-check-circle"></i> {{ strtoupper($book->file_type ?: 'FILE') }}
+                </span>
+            @elseif($book->has_hardcopy_option)
+                <span class="badge badge-pending">
+                    <i class="fas fa-book"></i> Hard Copy Only
                 </span>
             @else
                 <span class="badge badge-failed">
-                    <i class="fas fa-times-circle"></i> None
+                    <i class="fas fa-image"></i> Cover Only
                 </span>
             @endif
         </td>

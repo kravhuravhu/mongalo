@@ -100,8 +100,9 @@
         <section class="home__vision">
             <p class="home__vision-eyebrow home__reveal">The Vision</p>
             <div class="home__vision-quote-wrap">
-                <i class="fa-solid fa-quote-left home__vision-mark home__reveal"></i>
+                <i class="fa-solid fa-quote-left home__vision-mark home__vision-mark--open home__reveal" aria-hidden="true"></i>
                 <blockquote class="home__vision-quote" id="homeQuote">To lead people to Jesus and help them discover, through the Blood, Water, and Spirit, who they are iN Him.</blockquote>
+                <i class="fa-solid fa-quote-right home__vision-mark home__vision-mark--close home__reveal" aria-hidden="true"></i>
             </div>
             <div class="home__vision-divider home__reveal">
                 <span class="home__vision-line"></span>

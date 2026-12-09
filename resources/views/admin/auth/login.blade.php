@@ -135,25 +135,29 @@
         if (container) container.style.display = 'block';
 
         if (loader) {
-            // Show on initial paint
-            loader.classList.add('admin-overlay--visible');
-
-            // Fade out after load — do NOT set inline display:none
-            window.addEventListener('load', function() {
-                setTimeout(function() {
-                    loader.classList.remove('admin-overlay--visible');
-                }, 200);
-            });
-
-            // Safety net
-            setTimeout(function() {
+            const hideLoader = function() {
                 loader.classList.remove('admin-overlay--visible');
-            }, 3000);
+            };
+
+            if (document.readyState === 'complete') {
+                hideLoader();
+            } else {
+                loader.classList.add('admin-overlay--visible');
+                window.addEventListener('load', function() {
+                    setTimeout(hideLoader, 150);
+                });
+                setTimeout(hideLoader, 1500);
+            }
+
+            window.addEventListener('pageshow', hideLoader);
         }
 
         // ─── FORM LOADING STATE ───
         document.querySelectorAll('.form-loading').forEach(function(form) {
-            form.addEventListener('submit', function() {
+            form.addEventListener('submit', function(e) {
+                if (!form.checkValidity()) {
+                    return;
+                }
                 const submitBtn = this.querySelector('button[type="submit"]');
                 if (submitBtn) {
                     submitBtn.disabled = true;
@@ -162,6 +166,13 @@
 
                 if (loader) {
                     loader.classList.add('admin-overlay--visible');
+                    setTimeout(function() {
+                        loader.classList.remove('admin-overlay--visible');
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In';
+                        }
+                    }, 12000);
                 }
             });
         });

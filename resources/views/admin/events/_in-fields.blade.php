@@ -3,6 +3,10 @@
     $weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     $currentRecurrence = old('recurrence', $event->recurrence ?? 'none');
     $currentWeekdays = old('recurrence_weekdays', $event->recurrence_weekdays ?? []);
+    $rawEventCat = old('category', $event->category ?? 'other');
+    $isCustomEventCat = $rawEventCat && !array_key_exists($rawEventCat, $categories);
+    $selectedEventCat = $isCustomEventCat ? 'other' : $rawEventCat;
+    $customEventCatVal = old('custom_category', $isCustomEventCat ? ($event->category_label ?? '') : '');
 @endphp
 
 {{-- ─── CATEGORY ─── --}}
@@ -10,12 +14,21 @@
     <label for="category">Category <span class="required">*</span></label>
     <select name="category" id="category" required>
         @foreach($categories as $key => $category)
-            <option value="{{ $key }}" {{ old('category', $event->category ?? 'other') === $key ? 'selected' : '' }}>{{ $category['label'] }}</option>
+            <option value="{{ $key }}" {{ $selectedEventCat === $key ? 'selected' : '' }}>{{ $category['label'] }}</option>
         @endforeach
     </select>
     @error('category')
         <span class="form-error">{{ $message }}</span>
     @enderror
+</div>
+
+<div class="form-group" id="eventCustomCategoryGroup" style="max-width: 320px; {{ $selectedEventCat === 'other' ? '' : 'display: none;' }}">
+    <label for="custom_category">Custom Category Name (Optional)</label>
+    <input type="text" name="custom_category" id="custom_category" placeholder="e.g. Youth Revival, Outreach" value="{{ $customEventCatVal }}" maxlength="60">
+    @error('custom_category')
+        <span class="form-error">{{ $message }}</span>
+    @enderror
+    <span class="form-help">Leave blank to keep under general Events</span>
 </div>
 
 {{-- ─── POSTER ─── --}}
@@ -90,5 +103,14 @@
             document.getElementById('recurrenceEnds').style.display = value === 'none' ? 'none' : '';
         }
         select.addEventListener('change', sync);
-    });
+        
+        const categorySelect = document.getElementById('category');
+        const customCatGroup = document.getElementById('eventCustomCategoryGroup');
+        
+        if (categorySelect && customCatGroup) {
+            categorySelect.addEventListener('change', function() {
+            customCatGroup.style.display = this.value === 'other' ? '' : 'none';
+            });
+        }
+     });
 </script>

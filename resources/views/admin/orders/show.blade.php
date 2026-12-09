@@ -138,6 +138,24 @@
                                 </button>
                             </form>
                         @endif
+
+                        @if($order->collectionBatch)
+                            <div class="order-show__delivery-notes" style="margin-top: 12px;">
+                                <i class="fas fa-bullhorn"></i>
+                                <strong>Batch {{ $order->collectionBatch->batch_code }}:</strong>
+                                {{ $order->collectionBatch->location }} ({{ $order->collectionBatch->collection_time }})
+                            </div>
+                        @endif
+
+                        @if($order->fulfillment_status === 'ready_for_collection')
+                            <form method="POST" action="{{ route('admin.orders.mark-collected', $order) }}" class="order-show__ship-form">
+                                @csrf
+                                @method('PUT')
+                                <button type="submit" class="btn btn--success">
+                                    <i class="fas fa-check-double"></i> Mark as Collected
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 @endif
             </div>
@@ -145,16 +163,28 @@
             {{-- ─── BOOK DETAILS ─── --}}
             <div class="orders-detail__book">
                 <h4><i class="fas fa-book"></i> Book Details</h4>
-                <div class="orders-detail__info-row">
-                    <span class="orders-detail__info-label">Title</span>
-                    <span class="orders-detail__info-value">
-                        <strong>{{ $order->book->title ?? 'N/A' }}</strong>
-                    </span>
-                </div>
+                @if($order->items->isNotEmpty())
+                    @foreach($order->items as $item)
+                        <div class="orders-detail__info-row">
+                            <span class="orders-detail__info-label">{{ ucfirst($item->edition) }} &times; {{ $item->quantity }}</span>
+                            <span class="orders-detail__info-value">
+                                <strong>{{ $item->title }}</strong>
+                                ({{ $item->is_free ? 'Free' : 'R' . number_format($item->unit_price * $item->quantity, 2) }})
+                            </span>
+                        </div>
+                    @endforeach
+                @else
+                    <div class="orders-detail__info-row">
+                        <span class="orders-detail__info-label">Title</span>
+                        <span class="orders-detail__info-value">
+                            <strong>{{ $order->book->title ?? 'N/A' }}</strong>
+                        </span>
+                    </div>
+                @endif
                 <div class="orders-detail__info-row">
                     <span class="orders-detail__info-label">Price</span>
                     <span class="orders-detail__info-value orders-detail__info-value--gold">
-                        R{{ number_format($order->amount, 2) }}
+                        {{ $order->amount > 0 ? 'R' . number_format($order->amount, 2) : 'Free' }}
                     </span>
                 </div>
                 <div class="orders-detail__info-row">

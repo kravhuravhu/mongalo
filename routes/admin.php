@@ -62,6 +62,8 @@ $adminRoutes = function () {
 
         // ─── ORDERS MANAGEMENT ───
         Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders.index');
+        Route::get('/orders/collections', [OrderController::class, 'collections'])->name('admin.orders.collections');
+        Route::post('/orders/collections/send-batch', [OrderController::class, 'sendCollectionBatch'])->name('admin.orders.collections.send-batch');
         Route::get('/orders/{order}', [OrderController::class, 'show'])->name('admin.orders.show');
         Route::put('/orders/{order}', [OrderController::class, 'update'])->name('admin.orders.update');
         Route::delete('/orders/{order}', [OrderController::class, 'destroy'])->name('admin.orders.destroy');
@@ -69,6 +71,7 @@ $adminRoutes = function () {
         // ─── ORDER FULFILLMENT ───
         Route::put('/orders/{order}/mark-shipped', [OrderController::class, 'markShipped'])->name('admin.orders.mark-shipped');
         Route::put('/orders/{order}/mark-delivered', [OrderController::class, 'markDelivered'])->name('admin.orders.mark-delivered');
+        Route::put('/orders/{order}/mark-collected', [OrderController::class, 'markCollected'])->name('admin.orders.mark-collected');
 
         // ─── CACHE MANAGEMENT ───
         Route::get('/cache', [CacheController::class, 'index'])->name('admin.cache.index');

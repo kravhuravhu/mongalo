@@ -1,5 +1,5 @@
 @forelse($orders as $order)
-    <tr>
+    <tr class="{{ $order->isBatched() ? 'order-row--batched' : '' }}">
         <td>{{ $loop->iteration }}</td>
         <td>
             <span style="font-family: monospace; font-weight: 600; font-size: 0.85rem; color: var(--ink);">
@@ -7,7 +7,14 @@
             </span>
         </td>
         <td>
-            <strong style="color: var(--ink);">{{ $order->book->title ?? 'N/A' }}</strong>
+            @if($order->items->count() > 1)
+                <strong style="color: var(--ink);">{{ $order->items->first()->title }} (+{{ $order->items->count() - 1 }} more)</strong>
+            @else
+                <strong style="color: var(--ink);">{{ $order->items->first()->title ?? ($order->book->title ?? 'N/A') }}</strong>
+            @endif
+            @if($order->collection_location)
+                <span style="display:block; font-size:0.75rem; color:var(--muted);"><i class="fas fa-map-marker-alt"></i> {{ $order->collection_location }}</span>
+            @endif
         </td>
         <td>
             @if($order->isHardcopy())
@@ -35,13 +42,16 @@
         </td>
         <td>
             <span style="font-weight: 700; color: var(--gold);">
-                R{{ number_format($order->amount, 2) }}
+                {{ $order->amount > 0 ? 'R' . number_format($order->amount, 2) : 'Free' }}
             </span>
         </td>
         <td>
             <span class="badge badge-{{ $order->payment_status }}">
                 {{ ucfirst($order->payment_status) }}
             </span>
+            @if($order->isBatched())
+                <span class="badge badge-completed" style="margin-top:4px; display:inline-block;">Batch Sent</span>
+            @endif
         </td>
         <td>
             <span style="font-size: 0.8rem; color: var(--muted);">

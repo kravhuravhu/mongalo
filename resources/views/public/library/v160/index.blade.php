@@ -33,7 +33,7 @@
         $secondBook = $paidBooks->get(1);
         $moreBooks = $paidBooks->slice(2);
         // ─── FILTER CHIPS ───
-        $chips = [
+        $chips = $chips ?? [
             'all' => 'All Resources',
             'pamphlet' => 'Pamphlets',
             'booklet' => 'Booklets',
@@ -41,8 +41,13 @@
             'bible' => 'Bibles',
             'other' => 'Others',
         ];
+        $initialCartCount = collect(session('book_cart', []))->sum('quantity');
     @endphp
-    <div class="library" data-active-tab="{{ $tab }}" data-category="{{ $category }}">
+    <div class="library" data-active-tab="{{ $tab }}" data-category="{{ $category }}"
+         data-cart-url="{{ route('cart.index') }}"
+         data-cart-add-url="{{ route('cart.add') }}"
+         data-cart-update-url="{{ route('cart.update') }}"
+         data-cart-remove-url="{{ route('cart.remove') }}">
         <div class="library__page">
             {{-- ─── HEADER ─── --}}
             <header class="library__header">
@@ -50,7 +55,14 @@
                     <i class="fa-solid fa-arrow-left-long" aria-hidden="true"></i> Back to Home
                 </a>
                 <p class="library__watermark">The Written Word</p>
-                <a href="{{ route('home') }}" class="library__brand-mark" aria-label="Arthur Mongalo, home">AM</a>
+                <div class="library__header-actions">
+                    <button type="button" class="library__cart-btn" id="libraryCartOpen" aria-label="Open book cart">
+                        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                        <span>Cart</span>
+                        <span class="library__cart-count" id="libraryCartCount">{{ $initialCartCount }}</span>
+                    </button>
+                    <a href="{{ route('home') }}" class="library__brand-mark" aria-label="Arthur Mongalo, home">AM</a>
+                </div>
             </header>
             <section class="library__titles">
                 <div class="library__title-row {{ $tab === 'books' ? 'is-active' : '' }}" data-for="books">
@@ -196,6 +208,7 @@
                             @endphp
                             <article class="library__res library__res--{{ $variant }} {{ $visible ? 'library__reveal' : 'is-hidden' }}"
                                 style="--res-bg: {{ $c['bg'] }}; --res-fg: {{ $c['fg'] }}; --res-title: {{ $c['title'] }}; --res-sub: {{ $c['sub'] }}; --res-label: {{ $c['label'] }}; --res-rule: {{ $c['rule'] }}; --res-icon: {{ $c['icon'] }}; --res-foot: {{ $c['foot'] }}; animation-delay: {{ 480 + ($loop->index * 100) }}ms;"
+                                data-book-id="{{ $resource->id }}"
                                 data-slug="{{ $resource->slug }}"
                                 data-type="{{ $resource->category }}"
                                 @if($loop->index >= 3) data-more="1" @endif
@@ -203,6 +216,8 @@
                                 data-sub="{{ $resource->subtitle }}"
                                 data-desc="{{ $resource->description }}"
                                 data-label="{{ $resource->category_label }}"
+                                data-cover="{{ $resource->cover_url ?? '' }}"
+                                data-has-hardcopy="{{ $resource->has_hardcopy_option ? '1' : '0' }}"
                                 data-format="{{ $resource->file_type ? strtoupper($resource->file_type) : '' }}"
                                 data-size="{{ $resource->file_size }}"
                                 data-downloads="{{ (int) $resource->download_count }}"
@@ -215,7 +230,11 @@
                                 @if($resource->subtitle)
                                     <p class="library__res-sub">{{ $resource->subtitle }}</p>
                                 @endif
-                                @if($variant === 'lg')
+                                @if($resource->cover_url)
+                                    <div class="library__res-cover">
+                                        <img src="{{ $resource->cover_url }}" alt="{{ $resource->title }} cover" loading="lazy">
+                                    </div>
+                                @elseif($variant === 'lg')
                                     <svg class="library__res-icon" viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M22 6c-4-3-10-4-19-3v24c9-1 15 0 19 3 4-3 10-4 19-3V3c-9-1-15 0-19 3z"/><path d="M22 6v24"/></svg>
                                 @endif
                                 <div class="library__res-foot">
@@ -223,6 +242,8 @@
                                     <div class="library__res-actions">
                                         @if($resource->book_file)
                                             <a href="{{ route('books.download', $resource->id) }}" class="library__res-dl" download>Free Download</a>
+                                        @elseif($resource->has_hardcopy_option)
+                                            <button type="button" class="library__res-cart-quick" data-quick-cart="{{ $resource->id }}" data-edition="hardcopy">+ Request Hard Copy</button>
                                         @else
                                             <span class="library__res-soon">Coming Soon</span>
                                         @endif
@@ -253,11 +274,12 @@
         {{-- ─── RESOURCE MODAL ─── --}}
         <div class="library__modal" id="libraryResModal" aria-hidden="true">
             <button type="button" class="library__modal-close" data-modal-close>Close <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-            <div class="library__modal-panel" role="dialog" aria-modal="true" aria-labelledby="libraryResTitle">
+            <div class="library__modal-panel" role="dialog" aria-modal="true" aria-labelledby="libraryResTitle" tabindex="-1">
                 <div class="library__modal-cover" id="libraryResCover">
+                    <img src="" alt="" class="library__modal-cover-img" id="libraryResCoverImg" hidden>
                     <span class="library__modal-cover-label" id="libraryResCoverLabel">Free Resource</span>
                     <h4 class="library__modal-cover-title" id="libraryResCoverTitle"></h4>
-                    <svg class="library__modal-cover-icon" viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M22 6c-4-3-10-4-19-3v24c9-1 15 0 19 3 4-3 10-4 19-3V3c-9-1-15 0-19 3z"/><path d="M22 6v24"/></svg>
+                    <svg class="library__modal-cover-icon" id="libraryResCoverIcon" viewBox="0 0 44 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M22 6c-4-3-10-4-19-3v24c9-1 15 0 19 3 4-3 10-4 19-3V3c-9-1-15 0-19 3z"/><path d="M22 6v24"/></svg>
                 </div>
                 <div class="library__modal-body">
                     <p class="library__modal-org">Arthur Mongalo Ministry</p>
@@ -274,6 +296,12 @@
                             <span class="library__modal-dl-bar" id="libraryDlBar"></span>
                             <span class="library__modal-dl-label" id="libraryDlLabel"><i class="fa-solid fa-download" aria-hidden="true"></i> Free Download</span>
                         </a>
+                        <button type="button" class="library__modal-dl" id="libraryResAddHardcopy" hidden>
+                            <span class="library__modal-dl-label"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Request Hard Copy (Add to Cart)</span>
+                        </button>
+                        <button type="button" class="library__modal-dl" id="libraryResAddDigital" style="background: transparent; color: var(--lib-gold); border: 1px solid var(--lib-gold);" hidden>
+                            <span class="library__modal-dl-label"><i class="fa-solid fa-plus" aria-hidden="true"></i> Add Soft Copy to Cart</span>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -281,7 +309,7 @@
         {{-- ─── BOOK MODAL ─── --}}
         <div class="library__modal" id="libraryBookModal" aria-hidden="true" data-currency="{{ $currency }}">
             <button type="button" class="library__modal-close" data-modal-close>Close <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-            <div class="library__modal-panel library__modal-panel--book" role="dialog" aria-modal="true" aria-labelledby="libraryBookTitle">
+            <div class="library__modal-panel library__modal-panel--book" role="dialog" aria-modal="true" aria-labelledby="libraryBookTitle" tabindex="-1">
                 <div class="library__modal-stage">
                     <div class="library__book3d library__book3d--modal">
                         <img src="" alt="" class="library__book3d-img" id="libraryBookImg" hidden>
@@ -296,7 +324,7 @@
                     <div id="libraryBookDetails">
                         <p class="library__modal-desc" id="libraryBookDesc"></p>
                         <div class="library__editions">
-                            <button type="button" class="library__edition is-active" data-ed="digital">
+                            <button type="button" class="library__edition is-active" data-ed="digital" id="libraryEditionDigital">
                                 <span class="library__edition-name"><span class="library__edition-dot"></span><span>Digital Edition</span></span>
                                 <span class="library__edition-price" id="libraryPriceDigital"></span>
                             </button>
@@ -306,6 +334,7 @@
                             </button>
                         </div>
                         <div class="library__modal-foot library__modal-foot--buy">
+                            <button type="button" class="library__cart-add-btn" id="libraryBookAddCart"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i> Add to Cart</button>
                             <button type="button" class="library__buy-btn" id="libraryBuyBtn">Buy Now <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
                             <span class="library__secure"><i class="fa-solid fa-lock" aria-hidden="true"></i>Secure checkout</span>
                         </div>
@@ -400,6 +429,115 @@
                             <div class="library__message" id="paymentMessage"></div>
                         </form>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- ─── CART MODAL (PAID + FREE BOOKS) ─── --}}
+        <div class="library__modal" id="libraryCartModal" aria-hidden="true" data-currency="{{ $currency }}">
+            <button type="button" class="library__modal-close" data-modal-close>Close <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+            <div class="library__modal-panel library__modal-panel--cart" role="dialog" aria-modal="true" aria-labelledby="libraryCartHeading" tabindex="-1">
+                <div class="library__cart-items-pane">
+                    <h3 class="library__cart-heading" id="libraryCartHeading">Your Book Cart</h3>
+                    <div class="library__cart-list" id="libraryCartList"></div>
+                    <p class="library__cart-empty" id="libraryCartEmpty">Your cart is empty. Add paid books or free resources to request them together.</p>
+                </div>
+                <div class="library__modal-body">
+                    <p class="library__modal-org">Arthur Mongalo Ministry</p>
+                    <h3 class="library__modal-title">Complete Request / Checkout</h3>
+                    <p class="library__modal-sub" id="cartCheckoutSub">Add your details below to complete your order.</p>
+                    <form id="cartCheckoutForm" class="library__form" method="POST" action="{{ route('cart.checkout') }}">
+                        @csrf
+                        <div class="library__field">
+                            <label for="cart_name">Full Name</label>
+                            <input type="text" name="name" id="cart_name" placeholder="Your full name" required>
+                        </div>
+                        <div class="library__field">
+                            <label for="cart_email">Email Address</label>
+                            <input type="email" name="email" id="cart_email" placeholder="your@email.com" required>
+                        </div>
+                        <div class="library__field">
+                            <label for="cart_phone">Phone Number</label>
+                            <input type="tel" name="phone" id="cart_phone" placeholder="+27 71 000 0000" required>
+                        </div>
+
+                        {{-- ─── FREE HARD COPY COLLECTION LOCATION ─── --}}
+                        <div class="library__hardcopy" id="cartCollectionFields" hidden>
+                            <p class="library__hardcopy-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Free Hard Copy Collection</p>
+                            <div class="library__field">
+                                <label for="cart_collection_location">Your Area / Preferred Collection Location</label>
+                                <input type="text" name="collection_location" id="cart_collection_location" placeholder="e.g. Sandton, Pretoria, Polokwane">
+                            </div>
+                            <div class="library__field">
+                                <label for="cart_collection_notes">Notes (optional)</label>
+                                <input type="text" name="delivery_notes" id="cart_collection_notes" placeholder="Any notes for collection" data-required="false">
+                            </div>
+                        </div>
+
+                        {{-- ─── PAID HARD COPY SHIPPING ADDRESS ─── --}}
+                        <div class="library__hardcopy" id="cartShippingFields" hidden>
+                            <p class="library__hardcopy-title"><i class="fa-solid fa-truck" aria-hidden="true"></i> Delivery Address</p>
+                            <div class="library__field">
+                                <label for="cart_delivery_region">Delivery Region</label>
+                                <select name="delivery_region" id="cart_delivery_region">
+                                    @foreach($regions as $key => $region)
+                                        <option value="{{ $key }}" data-fee="{{ $region['fee'] }}" data-days="{{ $region['days'] }}">{{ $region['label'] }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="library__row">
+                                <div class="library__field">
+                                    <label for="cart_delivery_address_1">Street Address</label>
+                                    <input type="text" name="delivery_address_1" id="cart_delivery_address_1" placeholder="123 Main Road">
+                                </div>
+                                <div class="library__field">
+                                    <label for="cart_delivery_address_2">Unit / Complex (optional)</label>
+                                    <input type="text" name="delivery_address_2" id="cart_delivery_address_2" placeholder="Unit 4" data-required="false">
+                                </div>
+                            </div>
+                            <div class="library__row">
+                                <div class="library__field">
+                                    <label for="cart_delivery_suburb">Suburb</label>
+                                    <input type="text" name="delivery_suburb" id="cart_delivery_suburb" placeholder="Suburb" data-required="false">
+                                </div>
+                                <div class="library__field">
+                                    <label for="cart_delivery_city">City</label>
+                                    <input type="text" name="delivery_city" id="cart_delivery_city" placeholder="City">
+                                </div>
+                            </div>
+                            <div class="library__row">
+                                <div class="library__field">
+                                    <label for="cart_delivery_province">Province / Region</label>
+                                    <input type="text" name="delivery_province" id="cart_delivery_province" placeholder="Province">
+                                </div>
+                                <div class="library__field">
+                                    <label for="cart_delivery_postal_code">Postal Code</label>
+                                    <input type="text" name="delivery_postal_code" id="cart_delivery_postal_code" placeholder="0000">
+                                </div>
+                            </div>
+                            <div class="library__field">
+                                <label for="cart_delivery_country">Country</label>
+                                <input type="text" name="delivery_country" id="cart_delivery_country" value="South Africa">
+                            </div>
+                        </div>
+
+                        <div class="library__summary" id="cartSummary" hidden>
+                            <div class="library__summary-row"><span>Subtotal</span><span id="cartSummarySubtotal"></span></div>
+                            <div class="library__summary-row" id="cartSummaryShippingRow" hidden><span>Shipping</span><span id="cartSummaryShipping"></span></div>
+                            <div class="library__summary-row library__summary-row--total"><span>Total</span><span id="cartSummaryTotal"></span></div>
+                        </div>
+                        <div class="library__field">
+                            <x-turnstile />
+                        </div>
+                        <div class="library__form-actions">
+                            <button type="submit" class="library__pay" id="cartSubmitBtn">
+                                <span id="cartBtnText"><i class="fa-solid fa-check" aria-hidden="true"></i> Submit Request</span>
+                                <span id="cartBtnLoader" hidden><i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Processing...</span>
+                            </button>
+                            <button type="button" class="library__cancel" data-modal-close>Continue Browsing</button>
+                        </div>
+                        <div class="library__message" id="cartMessage"></div>
+                    </form>
                 </div>
             </div>
         </div>

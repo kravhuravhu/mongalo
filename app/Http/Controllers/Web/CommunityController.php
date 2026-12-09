@@ -15,18 +15,7 @@ class CommunityController extends Controller
         $today = Carbon::today();
 
         // ─── LIVE EVENTS: UPCOMING OR STILL-REPEATING ───
-        $events = Event::where('is_past', false)
-            ->where(function ($query) use ($today) {
-                $query->where('date', '>=', $today)
-                    ->orWhere(function ($recurring) use ($today) {
-                        $recurring->where('recurrence', '!=', 'none')
-                            ->where(function ($ends) use ($today) {
-                                $ends->whereNull('recurrence_ends_on')
-                                    ->orWhere('recurrence_ends_on', '>=', $today);
-                            });
-                    });
-            })
-            ->get();
+        $events = Event::live()->get();
 
         // ─── ONE PROGRAM PER EVENT, WITH ITS NEXT DATES ───
         $programs = $events->map(function ($event) use ($today) {
@@ -46,10 +35,20 @@ class CommunityController extends Controller
 
         $posterProgram = $programs->first(fn ($program) => (bool) $program['event']->poster_image);
 
-        $tabs = collect($brand['event_categories'])->filter(function ($category, $key) use ($programs) {
+        $configuredTabs = collect($brand['event_categories'])->filter(function ($category, $key) use ($programs) {
             return ($category['pinned'] ?? false)
                 || $programs->contains(fn ($program) => $program['event']->category === $key);
         });
+
+        $extraTabs = $programs
+            ->pluck('event')
+            ->filter(fn ($event) => $event->category && !$configuredTabs->has($event->category))
+            ->unique('category')
+            ->mapWithKeys(fn ($event) => [
+                $event->category => ['label' => $event->category_label, 'pinned' => false],
+            ]);
+
+        $tabs = $configuredTabs->merge($extraTabs);
 
         $category = $request->get('cat', 'all');
         if ($category !== 'all' && $category !== 'invite' && !$tabs->has($category)) {
@@ -57,15 +56,7 @@ class CommunityController extends Controller
         }
 
         // ─── PAST EVENTS (ARCHIVE) ───
-        $pastEvents = Event::where(function ($q) use ($today) {
-                $q->where('is_past', true)
-                  ->orWhere(function ($q2) use ($today) {
-                      $q2->where(function ($r) {
-                              $r->whereNull('recurrence')->orWhere('recurrence', 'none');
-                          })
-                         ->where('date', '<', $today);
-                  });
-            })
+        $pastEvents = Event::archived()
             ->orderBy('date', 'desc')
             ->limit(30)
             ->get();

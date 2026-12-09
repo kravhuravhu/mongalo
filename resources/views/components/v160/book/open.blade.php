@@ -5,6 +5,7 @@
     data-desc="{{ $book->description }}"
     data-price="{{ (float) $book->raw_price }}"
     data-price-label="{{ $book->formatted_price }}"
+    data-has-digital="{{ $book->is_downloadable ? '1' : '0' }}"
     data-hardcopy="{{ $book->has_hardcopy_option ? '1' : '0' }}"
     data-hardcopy-price="{{ (float) $book->hardcopy_price_raw }}"
     data-hardcopy-label="{{ $book->formatted_hardcopy_price }}"
