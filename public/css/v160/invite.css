@@ -194,3 +194,35 @@
         }
     }
 }
+
+@media (max-width: 1200px) {
+    .page.page--invite .invite__hero { gap: 40px; }
+    .page.page--invite .invite__block .invite__topics { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 1024px) {
+    .page.page--invite .invite__hero,
+    .page.page--invite .invite__form { grid-template-columns: 1fr; gap: 40px; }
+    .page.page--invite .invite__hero .invite__hero-visual .invite__float.invite__float--1,
+    .page.page--invite .invite__hero .invite__hero-visual .invite__float.invite__float--3 { left: 12px; }
+    .page.page--invite .invite__hero .invite__hero-visual .invite__float.invite__float--2 { right: 12px; }
+}
+
+@media (max-width: 720px) {
+    .page.page--invite .page__main { gap: 64px; }
+    .page.page--invite .invite__block .invite__reasons,
+    .page.page--invite .invite__block .invite__topics { grid-template-columns: 1fr; }
+    .page.page--invite .invite__hero .invite__features { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 480px) {
+    .page.page--invite .invite__hero .invite__hero-actions { flex-direction: column; }
+    .page.page--invite .invite__hero .invite__hero-actions .page__btn { width: 100%; }
+    .page.page--invite .invite__hero .invite__hero-visual .invite__float { display: none; }
+}
+
+@media (max-width: 300px) {
+    .page.page--invite .invite__form .invite__form-title { font-size: 26px; }
+    .page.page--invite .invite__block .invite__reasons .invite__reason,
+    .page.page--invite .invite__block .invite__topics .invite__topic { padding: 20px 16px; }
+}

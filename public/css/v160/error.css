@@ -191,3 +191,23 @@ a {
         }
     }
 }
+
+@media (max-width: 720px) {
+    .err .error-page .error-page__card { padding: 40px 28px; }
+    .err .error-page .error-page__code { font-size: 4rem; }
+    .err .error-page .error-page__title { font-size: 1.5rem; }
+}
+
+@media (max-width: 480px) {
+    .err .error-page .error-page__actions { flex-direction: column; }
+    .err .error-page .error-page__actions .btn { width: 100%; }
+}
+
+@media (max-width: 350px) {
+    .err .error-page .error-page__card { padding: 28px 18px; }
+    .err .error-page .error-page__code { font-size: 3.2rem; }
+}
+
+@media (max-width: 250px) {
+    .err .error-page .error-page__card { padding: 20px 12px; }
+}

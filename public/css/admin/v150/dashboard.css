@@ -1895,4 +1895,13 @@
             font-size: 0.3rem;
         }
     }
+
+    @media (max-width: 250px) {
+        .dashboard .dashboard__stat-card {
+            padding: 4px;
+        }
+        .dashboard .dashboard__chart-body {
+            height: 80px;
+        }
+    }
 }

@@ -422,7 +422,7 @@
             }
         }
 
-        & .in__past-strip.is-expanded & .in__past-card--extra {
+        & .in__past-strip.is-expanded .in__past-card--extra {
             display: flex;
         }
 
@@ -1133,4 +1133,84 @@
         opacity: 1;
         transform: none;
     }
+}
+
+/* ─── COMMUNITY RESPONSIVE (LOCKED BREAKPOINTS) ─── */
+@media (max-width: 1500px) {
+    .in.in--community .in__hero { padding: 32px 48px 72px; }
+}
+@media (max-width: 1200px) {
+    .in.in--community .in__hero { padding: 28px 32px 64px; }
+    .in.in--community .in__programs .in__programs-title { font-size: 58px; }
+    .in.in--community .in__programs .in__rows .in__row .in__row-main .in__row-title { font-size: 30px; }
+    .in.in--community .in__past .in__past-strip,
+    .in.in--community .in__past .in__past-strip.is-expanded { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1024px) {
+    .in.in--community .in__modal .in__modal-card { grid-template-columns: 1fr; }
+    .in.in--community .in__modal .in__modal-info,
+    .in.in--community .in__modal .in__modal-form { grid-column: auto; }
+    .in.in--community .in__modal .in__modal-info { border-right: none; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding: 28px; gap: 24px; }
+    .in.in--community .in__modal .in__modal-form { padding: 32px 28px; }
+}
+
+@media (max-width: 820px) {
+    .in.in--community .in__programs .in__rows .in__row { grid-template-columns: 1fr; gap: 10px; padding: 22px 4px; }
+    .in.in--community .in__programs .in__rows .in__row .in__row-date,
+    .in.in--community .in__programs .in__rows .in__row .in__row-main,
+    .in.in--community .in__programs .in__rows .in__row .in__row-side { grid-column: auto; justify-content: space-between; }
+    .in.in--community .in__archive-card { grid-template-columns: 1fr; }
+    .in.in--community .in__archive-media { min-height: 220px; }
+}
+
+@media (max-width: 720px) {
+    .in.in--community .in__hero { padding: 24px 20px 56px; }
+    .in.in--community .in__hero .in__hero-header { flex-wrap: wrap; gap: 14px; padding-bottom: 32px; }
+    .in.in--community .in__hero .in__hero-header .in__nav { gap: 18px; }
+    .in.in--community .in__hero .in__hero-grid { min-height: 440px; }
+    .in.in--community .in__programs { padding: 56px 20px; }
+    .in.in--community .in__programs .in__programs-title { font-size: 44px; }
+    .in.in--community .in__programs .in__tabs .in__tab { padding: 12px 18px; font-size: 13px; }
+    .in.in--community .in__past { padding: 0 20px 60px; }
+    .in.in--community .in__past .in__past-title { font-size: 40px; }
+    .in.in--community .in__past .in__past-strip,
+    .in.in--community .in__past .in__past-strip.is-expanded { grid-template-columns: 1fr; }
+    .in.in--community .in__archive-close { top: 10px; right: 10px; }
+}
+
+@media (max-width: 540px) {
+    .in.in--community .in__programs .in__rows .in__row .in__row-main .in__row-title { font-size: 24px; }
+    .in.in--community .in__modal .in__modal-info .in__modal-title,
+    .in.in--community .in__modal .in__modal-form .in__modal-heading,
+    .in.in--community .in__archive-title { font-size: 30px; }
+    .in.in--community .in__modal .in__modal-info .in__countdown .in__countdown-grid { font-size: 28px; }
+    .in.in--community .in__archive-body { padding: 24px 20px; }
+}
+
+@media (max-width: 480px) {
+    .in.in--community .in__hero .in__hero-header .in__nav { width: 100%; justify-content: space-between; font-size: 11px; }
+    .in.in--community .in__modal .in__modal-form { padding: 24px 18px; }
+}
+
+@media (max-width: 420px) {
+    .in.in--community .in__hero { padding: 20px 14px 44px; }
+    .in.in--community .in__programs { padding: 40px 14px; }
+    .in.in--community .in__past { padding: 0 14px 48px; }
+    .in.in--community .in__past .in__past-head { flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 350px) {
+    .in.in--community .in__programs .in__programs-title,
+    .in.in--community .in__past .in__past-title { font-size: 32px; }
+    .in.in--community .in__modal .in__modal-info .in__countdown .in__countdown-grid { font-size: 22px; gap: 4px; }
+}
+
+@media (max-width: 300px) {
+    .in.in--community .in__past .in__past-card { flex-direction: column; }
+    .in.in--community .in__past .in__past-card-media { width: 100%; height: 140px; flex: none; }
+}
+
+@media (max-width: 250px) {
+    .in.in--community .in__programs .in__programs-title { font-size: 26px; }
+    .in.in--community .in__modal .in__modal-form { padding: 16px 12px; }
 }
