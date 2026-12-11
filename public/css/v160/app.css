@@ -68,10 +68,15 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+    overflow-x: clip;
+}
+body.modal-open {
+    overflow: hidden;
 }
 main {
     flex: 1 0 auto;
     width: 100%;
+    padding-bottom: env(safe-area-inset-bottom);
 }
 a {
     color: inherit;
@@ -452,6 +457,13 @@ ul {
     background: rgba(10, 14, 24, 0.78);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
+    align-items: flex-start;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
     &.cta-modal--open {
         display: flex;
         & .cta-modal__panel {
@@ -461,6 +473,7 @@ ul {
     & .cta-modal__panel {
         position: relative;
         width: 100%;
+        margin: auto;
         max-width: 420px;
         padding: 40px 32px 32px;
         text-align: center;
@@ -612,5 +625,17 @@ ul {
     }
     .cta-modal .cta-modal__title {
         font-size: 18px;
+    }
+}
+
+@media (max-width: 540px) {
+    .cta-modal {
+        padding: 12px 12px calc(40px + env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 420px) {
+    .cta-modal {
+        padding: 10px 10px calc(40px + env(safe-area-inset-bottom));
     }
 }

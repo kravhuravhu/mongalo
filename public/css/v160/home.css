@@ -567,3 +567,15 @@
     .home .home__card.home__card--community { height: 250px; }
     .home .home__card .home__card-body .home__card-title { font-size: 19px; }
 }
+/* ─── v1.6.1 CLOSING QUOTE FIX ─── */
+.home {
+
+    /* ─── QUOTE MARK INLINE AFTER LAST WORD ─── */
+    & .home__quote p::after,
+    & .home__quote-close {
+        position: static;
+        display: inline;
+        margin-left: 0.1em;
+        line-height: 0;
+    }
+}

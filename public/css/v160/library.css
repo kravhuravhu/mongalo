@@ -1598,3 +1598,92 @@
     .library .library__modal .library__modal-body,
     .library .library__cart-items-pane { padding: 16px 12px; }
 }
+/* ─── v1.6.1 BOOK MODAL FIX ─── */
+.library {
+
+    /* ─── OVERLAY: SAFE CENTERING + SCROLL ─── */
+    & .book-modal {
+        align-items: flex-start;
+        height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 24px 16px calc(48px + env(safe-area-inset-bottom));
+
+        &.is-open {
+            align-items: flex-start;
+        }
+
+        & .book-modal__panel {
+            display: flex;
+            flex-direction: column;
+            margin: auto;
+            max-height: none;
+        }
+
+        /* ─── COVER: IN FLOW, NO FLOAT ANIMATION ─── */
+        & .book-modal__cover {
+            position: relative;
+            inset: auto;
+            top: auto;
+            left: auto;
+            transform: none;
+            animation: none;
+            width: 100%;
+            max-width: 240px;
+            margin: 0 auto 20px;
+
+            & img {
+                width: 100%;
+                height: auto;
+            }
+        }
+
+        /* ─── BACK BUTTON ALWAYS REACHABLE ─── */
+        & .book-modal__bar,
+        & .book-modal__back {
+            position: sticky;
+            top: -24px;
+            z-index: 5;
+        }
+    }
+
+    /* ─── 1024px ─── */
+    @media (min-width: 1025px) {
+        & .book-modal .book-modal__panel {
+            flex-direction: row;
+            gap: 32px;
+        }
+
+        & .book-modal .book-modal__cover {
+            flex: 0 0 260px;
+            margin: 0;
+        }
+    }
+
+    /* ─── 540px ─── */
+    @media (max-width: 540px) {
+        & .book-modal .book-modal__cover {
+            max-width: 190px;
+        }
+    }
+
+    /* ─── 420px ─── */
+    @media (max-width: 420px) {
+        & .book-modal {
+            padding: 12px 10px calc(40px + env(safe-area-inset-bottom));
+        }
+
+        & .book-modal .book-modal__cover {
+            max-width: 160px;
+        }
+    }
+
+    /* ─── 350px ─── */
+    @media (max-width: 350px) {
+        & .book-modal .book-modal__cover {
+            max-width: 130px;
+        }
+    }
+}
