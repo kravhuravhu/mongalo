@@ -567,15 +567,99 @@
     .home .home__card.home__card--community { height: 250px; }
     .home .home__card .home__card-body .home__card-title { font-size: 19px; }
 }
-/* ─── v1.6.1 CLOSING QUOTE FIX ─── */
+
+/* ─── v1.6.2 HOME ─── */
 .home {
 
-    /* ─── QUOTE MARK INLINE AFTER LAST WORD ─── */
-    & .home__quote p::after,
-    & .home__quote-close {
-        position: static;
-        display: inline;
-        margin-left: 0.1em;
-        line-height: 0;
+    /* ─── CLOSING QUOTE: INLINE AFTER THE LAST WORD ─── */
+    & .home__vision .home__vision-quote-wrap .home__vision-mark.home__vision-mark--close {
+        display: none;
+    }
+
+    & .home__vision .home__vision-quote-wrap .home__vision-quote::after {
+        content: '\f10e';
+        display: inline-block;
+        margin-left: 0.3em;
+        font-family: 'Font Awesome 7 Free', 'Font Awesome 6 Free';
+        font-weight: 900;
+        font-style: normal;
+        font-size: 0.85em;
+        line-height: 1;
+        vertical-align: 0.2em;
+        color: rgba(226, 166, 59, 0.4);
+        opacity: 0;
+        animation: homeFadeIn 1s ease 3s forwards;
+    }
+
+    & .home__footer {
+        padding-bottom: calc(32px + env(safe-area-inset-bottom));
+    }
+
+    /* ─── 1200px ─── */
+    @media (max-width: 1200px) {
+        & .home__card,
+        & .home__card.home__card--community {
+            height: auto;
+            min-height: 390px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        & .home__card .home__card-body {
+            position: relative;
+        }
+    }
+
+    /* ─── 1024px ─── */
+    @media (max-width: 1024px) {
+        & .home__card,
+        & .home__card.home__card--community {
+            min-height: 340px;
+        }
+
+        & .home__card.home__card--community {
+            min-height: 300px;
+        }
+    }
+
+    /* ─── 720px ─── */
+    @media (max-width: 720px) {
+        & .home__card,
+        & .home__card.home__card--community {
+            min-height: 360px;
+        }
+    }
+
+    /* ─── 540px ─── */
+    @media (max-width: 540px) {
+        & .home__card,
+        & .home__card.home__card--community {
+            min-height: 330px;
+        }
+    }
+
+    /* ─── 420px ─── */
+    @media (max-width: 420px) {
+        & .home__card,
+        & .home__card.home__card--community {
+            min-height: 300px;
+        }
+    }
+
+    /* ─── 300px ─── */
+    @media (max-width: 300px) {
+        & .home__card,
+        & .home__card.home__card--community {
+            min-height: 270px;
+        }
+    }
+
+    /* ─── 250px ─── */
+    @media (max-width: 250px) {
+        & .home__card,
+        & .home__card.home__card--community {
+            min-height: 250px;
+        }
     }
 }

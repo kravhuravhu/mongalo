@@ -1598,92 +1598,177 @@
     .library .library__modal .library__modal-body,
     .library .library__cart-items-pane { padding: 16px 12px; }
 }
-/* ─── v1.6.1 BOOK MODAL FIX ─── */
+
+/* ─── v1.6.2 LIBRARY MODALS + BOOKS ─── */
 .library {
 
-    /* ─── OVERLAY: SAFE CENTERING + SCROLL ─── */
-    & .book-modal {
-        align-items: flex-start;
-        height: 100vh;
-        height: 100dvh;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        -webkit-overflow-scrolling: touch;
-        padding: 24px 16px calc(48px + env(safe-area-inset-bottom));
+    /* ─── RESOURCE COVER: RELATIVE, IN FLOW ─── */
+    & .library__modal .library__modal-cover .library__modal-cover-img {
+        position: relative;
+        inset: auto;
+        display: block;
+        width: 100%;
+        max-width: 280px;
+        height: auto;
+        max-height: 60vh;
+        margin: 0 auto;
+        object-fit: contain;
+        border-radius: 4px;
+        box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.6);
+    }
 
-        &.is-open {
-            align-items: flex-start;
-        }
+    & .library__modal .library__modal-cover .library__modal-cover-img[hidden] {
+        display: none;
+    }
 
-        & .book-modal__panel {
-            display: flex;
-            flex-direction: column;
-            margin: auto;
-            max-height: none;
-        }
+    & .library__modal .library__modal-cover.has-cover-img {
+        justify-content: center;
+        align-items: center;
+        min-height: 0;
+        padding: 32px 24px;
+    }
 
-        /* ─── COVER: IN FLOW, NO FLOAT ANIMATION ─── */
-        & .book-modal__cover {
-            position: relative;
-            inset: auto;
-            top: auto;
-            left: auto;
-            transform: none;
-            animation: none;
-            width: 100%;
-            max-width: 240px;
-            margin: 0 auto 20px;
-
-            & img {
-                width: 100%;
-                height: auto;
-            }
-        }
-
-        /* ─── BACK BUTTON ALWAYS REACHABLE ─── */
-        & .book-modal__bar,
-        & .book-modal__back {
-            position: sticky;
-            top: -24px;
-            z-index: 5;
-        }
+    & .library__modal .library__modal-cover.has-cover-img .library__modal-cover-label,
+    & .library__modal .library__modal-cover.has-cover-img .library__modal-cover-title,
+    & .library__modal .library__modal-cover.has-cover-img .library__modal-cover-icon {
+        display: none;
     }
 
     /* ─── 1024px ─── */
-    @media (min-width: 1025px) {
-        & .book-modal .book-modal__panel {
-            flex-direction: row;
-            gap: 32px;
+    @media (max-width: 1024px) {
+        & .library__page {
+            padding-bottom: calc(48px + env(safe-area-inset-bottom));
         }
 
-        & .book-modal .book-modal__cover {
-            flex: 0 0 260px;
-            margin: 0;
+        & .library__footer {
+            margin-top: 40px;
+        }
+
+        /* ─── MODAL OVERLAY SCROLLS ─── */
+        & .library__modal.is-open {
+            flex-direction: column;
+            align-items: stretch;
+            justify-content: flex-start;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            padding: 0 12px calc(56px + env(safe-area-inset-bottom));
+        }
+
+        /* ─── CLOSE BUTTON STICKS AT THE TOP ─── */
+        & .library__modal .library__modal-close {
+            position: sticky;
+            top: 12px;
+            right: auto;
+            align-self: flex-end;
+            flex: 0 0 auto;
+            z-index: 60;
+            margin: 12px 0 10px;
+            background: rgba(15, 26, 48, 0.92);
+        }
+
+        /* ─── PANEL GROWS WITH CONTENT (NO SQUEEZED ROWS) ─── */
+        & .library__modal .library__modal-panel,
+        & .library__modal .library__modal-panel--cart {
+            grid-template-columns: 1fr;
+            grid-template-rows: none;
+            grid-auto-rows: auto;
+            flex-shrink: 0;
+            max-height: none;
+            overflow: visible;
+            margin: 0 auto;
+        }
+
+        & .library__modal .library__modal-stage {
+            padding: 24px 24px 8px;
+        }
+
+        & .library__modal .library__modal-body,
+        & .library__cart-items-pane {
+            overflow: visible;
+            padding: 28px 20px 32px;
+        }
+
+        & .library__modal .library__modal-cover {
+            min-height: 0;
+        }
+
+        /* ─── NO FLOATING / BOUNCING BOOKS ─── */
+        & .library__book3d {
+            animation: none;
+            transform: rotateY(-12deg);
+        }
+
+        & .library__res:hover {
+            transform: none;
+        }
+
+        /* ─── BOOK TILES NEVER OVERLAP ─── */
+        & .library__bento > *,
+        & .library__bento-side > *,
+        & .library__bento-more > * {
+            min-width: 0;
+        }
+
+        & .library__tile .library__tile-title {
+            overflow-wrap: anywhere;
+        }
+
+        & .library__tile.library__tile--feature {
+            min-height: 0;
+        }
+
+        & .library__tile.library__tile--feature .library__book3d-wrap {
+            padding: 24px 0;
+        }
+
+        & .library__res .library__res-foot .library__res-actions {
+            flex-wrap: wrap;
+            gap: 8px 12px;
         }
     }
 
     /* ─── 540px ─── */
     @media (max-width: 540px) {
-        & .book-modal .book-modal__cover {
-            max-width: 190px;
+        & .library__modal .library__modal-body,
+        & .library__cart-items-pane {
+            padding: 24px 16px 28px;
+        }
+
+        & .library__tile.library__tile--compact {
+            padding: 18px;
+            gap: 16px;
         }
     }
 
     /* ─── 420px ─── */
     @media (max-width: 420px) {
-        & .book-modal {
-            padding: 12px 10px calc(40px + env(safe-area-inset-bottom));
+        & .library__modal.is-open {
+            padding: 0 8px calc(48px + env(safe-area-inset-bottom));
         }
 
-        & .book-modal .book-modal__cover {
-            max-width: 160px;
+        & .library__tile.library__tile--compact {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        & .library__tile.library__tile--compact .library__compact-info {
+            width: 100%;
         }
     }
 
-    /* ─── 350px ─── */
-    @media (max-width: 350px) {
-        & .book-modal .book-modal__cover {
-            max-width: 130px;
+    /* ─── 250px ─── */
+    @media (max-width: 250px) {
+        & .library__modal .library__modal-body,
+        & .library__cart-items-pane {
+            padding: 16px 12px 24px;
+        }
+    }
+
+    /* ─── REDUCED MOTION ─── */
+    @media (prefers-reduced-motion: reduce) {
+        & .library__book3d {
+            animation: none;
         }
     }
 }
