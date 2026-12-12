@@ -639,3 +639,11 @@ ul {
         padding: 10px 10px calc(40px + env(safe-area-inset-bottom));
     }
 }
+
+/* ─── v1.6.2 BANNER IMAGE ─── */
+img.banner_img {
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+    align-self: center;
+}
