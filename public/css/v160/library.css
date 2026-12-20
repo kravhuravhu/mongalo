@@ -1552,8 +1552,16 @@
 @media (max-width: 720px) {
     .library .library__page { padding: 20px 18px 40px; }
     .library .library__titles .library__title-row .library__title { font-size: 32px; }
-    .library .library__tabs { overflow-x: auto; }
-    .library .library__tabs .library__tab { padding: 4px 12px 12px; white-space: nowrap; }
+    .library .library__tabs {
+        flex-wrap: wrap;
+        overflow-x: visible;
+    }
+    .library .library__tabs .library__tab {
+        flex: 1 1 140px;
+        justify-content: center;
+        padding: 4px 12px 12px;
+        white-space: normal;
+    }
     .library .library__grid { grid-template-columns: 1fr; gap: 20px; }
     .library .library__form .library__row { grid-template-columns: 1fr; }
     .library .library__footer { flex-direction: column; text-align: center; }

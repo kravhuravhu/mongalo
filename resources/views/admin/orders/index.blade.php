@@ -137,11 +137,11 @@
     </div>
 
     {{-- ─── PAGINATION ─── --}}
-    @if($orders->hasPages())
-        <div class="pagination-container">
+    <div class="pagination-container" id="ordersPagination">
+        @if($orders->hasPages())
             {{ $orders->links() }}
-        </div>
-    @endif
+        @endif
+    </div>
 </div>
 
 @endsection

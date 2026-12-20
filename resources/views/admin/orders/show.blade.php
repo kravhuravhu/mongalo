@@ -37,7 +37,10 @@
                     <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Pending</option>
                     <option value="paid" {{ $order->payment_status === 'paid' ? 'selected' : '' }}>Paid</option>
                     <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Failed</option>
-                    <option value="refunded" {{ $order->payment_status === 'refunded' ? 'selected' : '' }}>Refunded</option>
+                    <option value="refunded" {{ $order->payment_status === 'refunded' ? 'selected' : '' }}
+                        {{ ($order->isFreeRequest() || $order->payment_status !== 'paid' || (float) $order->amount <= 0 || empty($order->transaction_id)) ? 'disabled' : '' }}>
+                        Refunded
+                    </option>
                 </select>
             </form>
         </div>
@@ -80,6 +83,13 @@
                             <span>{{ $order->shipping_region_label }}</span>
                             <span class="order-show__delivery-badge-fee">R{{ number_format((float) $order->shipping_fee, 2) }}</span>
                         </div>
+
+                        @if($order->collection_location)
+                            <div class="order-show__delivery-notes">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <strong>Collection location:</strong> {{ $order->collection_location }}
+                            </div>
+                        @endif
 
                         <div class="order-show__delivery-address">
                             <strong>{{ $order->delivery_name }}</strong>
@@ -129,7 +139,7 @@
                             </form>
                         @endif
 
-                        @if($order->fulfillment_status === 'shipped' && !$order->delivered_at)
+                        @if($order->payment_status === 'paid' && $order->fulfillment_status === 'shipped' && !$order->delivered_at)
                             <form method="POST" action="{{ route('admin.orders.mark-delivered', $order) }}" class="order-show__ship-form">
                                 @csrf
                                 @method('PUT')
@@ -147,7 +157,7 @@
                             </div>
                         @endif
 
-                        @if($order->fulfillment_status === 'ready_for_collection')
+                        @if(in_array($order->payment_status, ['paid', 'free'], true) && $order->fulfillment_status === 'ready_for_collection')
                             <form method="POST" action="{{ route('admin.orders.mark-collected', $order) }}" class="order-show__ship-form">
                                 @csrf
                                 @method('PUT')

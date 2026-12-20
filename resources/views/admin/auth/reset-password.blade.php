@@ -108,7 +108,7 @@
                     name="password"
                     id="password"
                     placeholder="Enter your new password"
-                    minlength="8"
+                    minlength="12"
                     autocomplete="new-password"
                     required
                 >
@@ -138,8 +138,8 @@
             </div>
 
             <small class="reset-password-hint">
-                Use at least 8 characters. A combination of uppercase,
-                lowercase, numbers and symbols is recommended.
+                Use at least 12 characters. Longer passphrases are encouraged;
+                a mix of character types can also improve strength.
             </small>
 
         </div>
@@ -157,7 +157,7 @@
                     name="password_confirmation"
                     id="password_confirmation"
                     placeholder="Enter your password again"
-                    minlength="8"
+                    minlength="12"
                     autocomplete="new-password"
                     required
                 >
@@ -275,7 +275,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         let score = 0;
 
-        if (value.length >= 8) score++;
+        if (value.length >= 12) score++;
         if (/[a-z]/.test(value) && /[A-Z]/.test(value)) score++;
         if (/[0-9]/.test(value)) score++;
         if (/[^A-Za-z0-9]/.test(value)) score++;
@@ -343,11 +343,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
         confirmationError.textContent = '';
 
-        if (password.value.length < 8) {
+        if (password.value.length < 12) {
             event.preventDefault();
 
             confirmationError.textContent =
-                'Your password must contain at least 8 characters.';
+                'Your password must contain at least 12 characters.';
 
             password.focus();
             return;

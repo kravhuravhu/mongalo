@@ -199,6 +199,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     countEl.textContent = data.total + ' ' + label;
                 }
 
+                if (config.paginationId && data.pagination !== undefined) {
+                    const pagination = document.getElementById(config.paginationId);
+                    if (pagination) pagination.innerHTML = data.pagination;
+                }
+
                 if (clearBtn) {
                     clearBtn.style.display = query.length > 0 ? 'inline-flex' : 'none';
                 }
@@ -310,6 +315,7 @@ document.addEventListener('DOMContentLoaded', function() {
         countSelector: '.orders-index__filter-count',
         countLabel: 'orders',
         preservedParam: 'status',
+        paginationId: 'ordersPagination',
     });
 
     /* ─── FORM SUBMIT WITH OVERLAY + BUTTON LOADER ─── */

@@ -73,6 +73,7 @@ class OrderController extends Controller
             return response()->json([
                 'html' => view('admin.orders._table', compact('orders'))->render(),
                 'total' => $orders->total(),
+                'pagination' => $orders->hasPages() ? $orders->links()->render() : '',
             ]);
         }
 
@@ -103,6 +104,23 @@ class OrderController extends Controller
 
         $oldStatus = $order->payment_status;
         $newStatus = $request->payment_status;
+
+        if ($order->isFreeRequest() && in_array($newStatus, ['paid', 'refunded'], true)) {
+            return back()->with('error', 'Free requests cannot be marked as paid or refunded.');
+        }
+
+        if ($newStatus === 'refunded' && (
+            $oldStatus !== 'paid'
+            || (float) $order->amount <= 0
+            || empty($order->transaction_id)
+        )) {
+            return back()->with('error', 'Only a confirmed paid order with a transaction reference can be refunded.');
+        }
+
+        if (in_array($newStatus, ['failed', 'refunded'], true)
+            && in_array($order->fulfillment_status, ['shipped', 'delivered', 'ready_for_collection', 'collected'], true)) {
+            return back()->with('error', 'This order has already entered fulfillment. Review the exception before changing payment status.');
+        }
 
         $order->update([
             'payment_status' => $newStatus,
@@ -316,6 +334,10 @@ class OrderController extends Controller
 
     public function markCollected(Request $request, Order $order)
     {
+        if (!in_array($order->payment_status, ['paid', 'free'], true)) {
+            return back()->with('error', 'Cannot mark an unpaid or failed order as collected.');
+        }
+
         $order->update([
             'fulfillment_status' => 'collected',
             'delivered_at'       => now(),
@@ -329,6 +351,10 @@ class OrderController extends Controller
     {
         if ($order->fulfillment_status !== 'shipped') {
             return back()->with('error', 'Order has not been marked as shipped yet.');
+        }
+
+        if ($order->payment_status !== 'paid') {
+            return back()->with('error', 'Cannot deliver an order unless payment is still confirmed as paid.');
         }
 
         $order->update([

@@ -25,21 +25,22 @@ class AuthController extends Controller
         $admin = Admin::where('email', $request->email)->first();
 
         if ($admin && Hash::check($request->password, $admin->password)) {
+            $request->session()->regenerate();
+
             Log::info('Admin logged in', [
                 'admin_id' => $admin->id,
-                'email' => $admin->email,
-                'ip' => $request->ip(),
-                'user_agent' => $request->userAgent(),
             ]);
-            session(['admin_id' => $admin->id, 'admin_name' => $admin->name]);
+
+            session([
+                'admin_id' => $admin->id,
+                'admin_name' => $admin->name,
+                'admin_password_fingerprint' => hash('sha256', $admin->password),
+            ]);
+
             return redirect()->route('admin.dashboard');
         }
 
-        Log::warning('Admin login failed', [
-            'email' => $request->email,
-            'ip' => $request->ip(),
-            'user_agent' => $request->userAgent(),
-        ]);
+        Log::warning('Admin login failed');
 
         return back()->withErrors(['email' => 'Invalid credentials'])->withInput();
     }
@@ -48,10 +49,11 @@ class AuthController extends Controller
     {
         Log::info('Admin logged out', [
             'admin_id' => session('admin_id'),
-            'admin_name' => session('admin_name'),
-            'ip' => $request->ip(),
         ]);
-        session()->forget(['admin_id', 'admin_name']);
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('admin.login');
     }
 
@@ -62,7 +64,7 @@ class AuthController extends Controller
     {
         $request->validate([
             'current_password' => 'required|string',
-            'new_password' => 'required|string|min:8|confirmed',
+            'new_password' => 'required|string|min:12|confirmed',
         ]);
 
         $admin = Admin::find(session('admin_id'));
@@ -89,12 +91,11 @@ class AuthController extends Controller
 
         Log::info('Admin password changed', [
             'admin_id' => $admin->id,
-            'admin_name' => $admin->name,
-            'ip' => $request->ip(),
         ]);
 
-        // ─── CLEAR SESSION AND LOGOUT ───
-        session()->forget(['admin_id', 'admin_name']);
+        // ─── INVALIDATE PRIVILEGED SESSION AND RENEW CSRF ───
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return response()->json([
             'success' => true,
@@ -137,10 +138,7 @@ class AuthController extends Controller
                         ->subject('Reset Your Admin Password - ' . env('PROJECT_NAME', 'The Collective'));
             });
 
-            Log::info('Password reset link sent', [
-                'email' => $request->email,
-                'ip' => $request->ip(),
-            ]);
+            Log::info('Password reset link sent');
 
             return response()->json([
                 'success' => true,
@@ -148,7 +146,6 @@ class AuthController extends Controller
             ]);
         } catch (\Exception $e) {
             Log::error('Failed to send password reset email', [
-                'email' => $request->email,
                 'error' => $e->getMessage(),
             ]);
 
@@ -178,7 +175,7 @@ class AuthController extends Controller
         $request->validate([
             'token' => 'required|string',
             'email' => 'required|email|exists:admins,email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:12|confirmed',
         ]);
 
         // Retrieve stored reset token
@@ -236,8 +233,6 @@ class AuthController extends Controller
 
         Log::info('Admin password successfully reset', [
             'admin_id' => $admin->id,
-            'email' => $admin->email,
-            'ip' => $request->ip(),
         ]);
 
         return redirect()
