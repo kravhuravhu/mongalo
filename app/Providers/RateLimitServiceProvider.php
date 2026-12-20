@@ -63,7 +63,8 @@ class RateLimitServiceProvider extends ServiceProvider
 
         // ─── CONTACT GET RATE LIMIT ───
         RateLimiter::for('contact_get', function (Request $request) {
-            return Limit::perMinute(30)
+            $maxAttempts = config('app.rate_limits.contact_get', 30);
+            return Limit::perMinute($maxAttempts)
                 ->by($request->ip())
                 ->response(function () {
                     return response()->view('errors.429', [

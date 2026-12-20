@@ -114,14 +114,14 @@
 
                 <div class="password-modal__group">
                     <label for="new_password">New Password <span class="required">*</span></label>
-                    <input type="password" name="new_password" id="new_password" placeholder="Enter new password (min 8 characters)" required autocomplete="new-password">
+                    <input type="password" name="new_password" id="new_password" placeholder="Enter new password (min 12 characters)" minlength="12" required autocomplete="new-password">
                     <span class="password-modal__error" id="new_password_error"></span>
-                    <span class="password-modal__help">Minimum 8 characters</span>
+                    <span class="password-modal__help">Minimum 12 characters. Longer passphrases are encouraged.</span>
                 </div>
 
                 <div class="password-modal__group">
                     <label for="new_password_confirmation">Confirm New Password <span class="required">*</span></label>
-                    <input type="password" name="new_password_confirmation" id="new_password_confirmation" placeholder="Confirm new password" required autocomplete="new-password">
+                    <input type="password" name="new_password_confirmation" id="new_password_confirmation" placeholder="Confirm new password" minlength="12" required autocomplete="new-password">
                     <span class="password-modal__error" id="new_password_confirmation_error"></span>
                 </div>
 

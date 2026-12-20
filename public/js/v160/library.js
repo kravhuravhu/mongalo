@@ -447,6 +447,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const hasItems = cart.items && cart.items.length > 0;
         cartEmptyEl.hidden = hasItems;
         cartForm.hidden = !hasItems;
+        if (cartSubmitBtn) cartSubmitBtn.disabled = !hasItems;
 
         if (hasItems) {
             cart.items.forEach(function(item) {
@@ -630,6 +631,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 cartSubmitBtn.disabled = false;
                 cartBtnText.hidden = false;
                 cartBtnLoader.hidden = true;
+                try {
+                    const widget = cartForm.querySelector('.cf-turnstile');
+                    if (window.turnstile && widget && widget.querySelector('iframe')) {
+                        window.turnstile.reset(widget);
+                    }
+                } catch (err) {}
                 cartMessageEl.innerHTML = '<div class="library__message-error"><i class="fa-solid fa-circle-exclamation"></i> Request failed. Please try again.</div>';
             });
         });
