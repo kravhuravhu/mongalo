@@ -425,11 +425,11 @@ class PaymentController extends Controller
             $order = $orderItem->order;
             $book = $orderItem->book;
 
-            if (!$order || !in_array($order->payment_status, ['paid', 'free'], true)) {
-                abort(403, 'This download is not available yet.');
+            if (!$orderItem->isDigital()) {
+                abort(403, 'This item does not have a digital download.');
             }
-            if ($order->expires_at && $order->expires_at->isPast()) {
-                abort(403, 'This download link has expired.');
+            if (!$order || !$order->isDownloadable()) {
+                abort(403, 'This download link is not available or has expired.');
             }
             if (!$book || !$book->book_file) {
                 abort(404, 'Book file not found.');
@@ -450,13 +450,12 @@ class PaymentController extends Controller
             ]);
         }
 
-        $order = Order::where('download_token', $token)
-            ->whereIn('payment_status', ['paid', 'free'])
-            ->where(function($q) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            })
-            ->firstOrFail();
-        
+        $order = Order::where('download_token', $token)->firstOrFail();
+
+        if (!$order->isDownloadable()) {
+            abort(403, 'This download link is not available or has expired.');
+        }
+
         $book = $order->book;
         
         if (!$book->book_file) {

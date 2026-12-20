@@ -72,6 +72,8 @@ $adminRoutes = function () {
         Route::put('/orders/{order}/mark-shipped', [OrderController::class, 'markShipped'])->name('admin.orders.mark-shipped');
         Route::put('/orders/{order}/mark-delivered', [OrderController::class, 'markDelivered'])->name('admin.orders.mark-delivered');
         Route::put('/orders/{order}/mark-collected', [OrderController::class, 'markCollected'])->name('admin.orders.mark-collected');
+        Route::post('/orders/{order}/download-link/refresh', [OrderController::class, 'refreshDownloadLink'])->name('admin.orders.download.refresh');
+        Route::post('/orders/{order}/download-link/revoke', [OrderController::class, 'revokeDownloadLink'])->name('admin.orders.download.revoke');
 
         // ─── CACHE MANAGEMENT ───
         Route::get('/cache', [CacheController::class, 'index'])->name('admin.cache.index');

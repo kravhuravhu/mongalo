@@ -32,7 +32,7 @@ class OrderItem extends Model
     {
         parent::boot();
         static::creating(function ($item) {
-            if (empty($item->download_token)) {
+            if ($item->edition === 'digital' && empty($item->download_token)) {
                 $item->download_token = Str::random(64);
             }
         });

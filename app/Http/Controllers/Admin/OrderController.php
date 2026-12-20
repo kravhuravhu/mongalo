@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 class OrderController extends Controller
 {
@@ -344,6 +345,40 @@ class OrderController extends Controller
         ]);
 
         return back()->with('success', 'Order marked as collected.');
+    }
+
+    public function refreshDownloadLink(Order $order)
+    {
+        $expiresAt = now()->addHours(max(1, (int) config('downloads.lifetime_hours', 168)));
+
+        DB::transaction(function () use ($order, $expiresAt) {
+            $order->update([
+                'download_token' => Str::random(64),
+                'expires_at' => $expiresAt,
+            ]);
+
+            foreach ($order->items()->where('edition', 'digital')->get() as $item) {
+                $item->update(['download_token' => Str::random(64)]);
+            }
+        });
+
+        return back()->with('success', 'Download links rotated and re-enabled until ' . $expiresAt->format('M d, Y g:i A') . '.');
+    }
+
+    public function revokeDownloadLink(Order $order)
+    {
+        DB::transaction(function () use ($order) {
+            $order->update([
+                'download_token' => Str::random(64),
+                'expires_at' => now(),
+            ]);
+
+            foreach ($order->items()->where('edition', 'digital')->get() as $item) {
+                $item->update(['download_token' => Str::random(64)]);
+            }
+        });
+
+        return back()->with('success', 'Download links revoked.');
     }
 
     /* ─── MARK AS DELIVERED ─── */
