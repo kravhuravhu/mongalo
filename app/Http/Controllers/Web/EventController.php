@@ -14,18 +14,22 @@ use Illuminate\Support\Facades\Log;
 use RyanChandler\LaravelCloudflareTurnstile\Rules\Turnstile;
 use App\Mail\AdminEventRegistration;
 use App\Services\AdminNotificationService;
+use App\Services\PhoneService;
 
 class EventController extends Controller
 {
     protected CacheService $cacheService;
     protected AdminNotificationService $notificationService;
+    protected PhoneService $phoneService;
 
     public function __construct(
         CacheService $cacheService,
         AdminNotificationService $notificationService,
+        PhoneService $phoneService,
     ) {
         $this->cacheService        = $cacheService;
         $this->notificationService = $notificationService;
+        $this->phoneService        = $phoneService;
     }
 
     public function index()
@@ -51,6 +55,19 @@ class EventController extends Controller
         ], [], [
             'cf-turnstile-response' => 'human verification',
         ]);
+
+        $validatedPhone = $this->phoneService->validatePhone($request->phone);
+        if (!$validatedPhone['valid']) {
+            return response()->json([
+                'success' => false,
+                'message' => $validatedPhone['message'],
+                'field' => 'phone',
+                'errors' => [
+                    'phone' => [$validatedPhone['message']],
+                ],
+            ], 422);
+        }
+
         $event = Event::findOrFail($request->event_id);
 
         // ─── RESOLVE OCCURRENCE (RECURRING EVENTS) ───
@@ -122,7 +139,7 @@ class EventController extends Controller
             'event_id' => $event->id,
             'name' => $request->name,
             'email' => $request->email,
-            'phone' => $request->phone,
+            'phone' => $validatedPhone['formatted'],
             'registration_id' => EventRegistration::generateRegistrationId(),
             'payment_status' => $isFree ? 'free' : 'pending',
             'occurrence_date' => $occurrence,
