@@ -7,6 +7,7 @@ use App\Models\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
@@ -64,8 +65,8 @@ class AuthController extends Controller
     {
         $request->validate([
             'current_password' => 'required|string',
-            'new_password' => 'required|string|min:12|confirmed',
-        ]);
+            'new_password' => ['required', 'string', Password::min(12)->uncompromised(), 'confirmed'],
+         ]);
 
         $admin = Admin::find(session('admin_id'));
 
@@ -175,7 +176,7 @@ class AuthController extends Controller
         $request->validate([
             'token' => 'required|string',
             'email' => 'required|email|exists:admins,email',
-            'password' => 'required|string|min:12|confirmed',
++            'password' => ['required', 'string', Password::min(12)->uncompromised(), 'confirmed'],
         ]);
 
         // Retrieve stored reset token
