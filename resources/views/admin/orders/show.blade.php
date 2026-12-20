@@ -230,9 +230,24 @@
                 @if($order->expires_at)
                     · Expires: {{ $order->expires_at->format('M d, Y g:i A') }}
                 @else
-                    · No expiry set
+                    · Expired / disabled
                 @endif
             </span>
+        </div>
+
+        <div class="orders-detail__actions">
+            <form method="POST" action="{{ route('admin.orders.download.refresh', $order) }}">
+                @csrf
+                <button type="submit" class="btn btn--secondary">
+                    <i class="fas fa-rotate"></i> Issue Fresh Download Link
+                </button>
+            </form>
+            <form method="POST" action="{{ route('admin.orders.download.revoke', $order) }}">
+                @csrf
+                <button type="submit" class="btn btn--secondary">
+                    <i class="fas fa-ban"></i> Revoke Download Link
+                </button>
+            </form>
         </div>
 
         {{-- ─── ACTIONS ─── --}}

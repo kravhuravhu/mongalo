@@ -66,6 +66,7 @@ class Order extends Model
         static::creating(function ($order) {
             $order->order_number   = 'ORD-' . date('Y') . '-' . strtoupper(Str::random(8));
             $order->download_token = Str::random(64);
+            $order->expires_at ??= now()->addHours(max(1, (int) config('downloads.lifetime_hours', 168)));
         });
     }
 
@@ -109,9 +110,8 @@ class Order extends Model
     public function scopeValid($query)
     {
         return $query->where('payment_status', 'paid')
-            ->where(function ($q) {
-                $q->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            });
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '>', now());
     }
 
     public function scopeHardcopy($query)
@@ -127,8 +127,9 @@ class Order extends Model
     /* ─── HELPERS ─── */
     public function isDownloadable()
     {
-        return $this->payment_status === 'paid'
-            && ($this->expires_at === null || $this->expires_at > now());
+        return in_array($this->payment_status, ['paid', 'free'], true)
+            && $this->expires_at !== null
+            && $this->expires_at > now();
     }
 
     public function incrementDownloadCount()
