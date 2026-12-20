@@ -76,7 +76,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const submitBtn = document.getElementById('inRegSubmit');
     const submitText = document.getElementById('inRegSubmitText');
     const submitLoader = document.getElementById('inRegSubmitLoader');
-    const state = { title: '', occurrences: [], timer: null, target: null };
+    const state = { title: '', occurrences: [], timer: null, target: null, opener: null };
 
     function pad(n) {
         return String(n).padStart(2, '0');
@@ -184,10 +184,20 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    function focusableElements(container) {
+        return Array.from(container.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )).filter(function(el) {
+            return !el.hidden && el.offsetParent !== null;
+        });
+    }
+
     function openModal() {
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+        const focusable = focusableElements(modal);
+        if (focusable.length) focusable[0].focus();
     }
 
     function closeModal() {
@@ -195,6 +205,9 @@ document.addEventListener('DOMContentLoaded', function() {
         modal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
         clearInterval(state.timer);
+        if (state.opener && document.contains(state.opener)) {
+            state.opener.focus();
+        }
     }
 
     modal.querySelectorAll('[data-modal-close]').forEach(function(btn) {
@@ -206,11 +219,32 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape' && modal.classList.contains('is-open')) closeModal();
+        if (!modal.classList.contains('is-open')) return;
+
+        if (e.key === 'Escape') {
+            closeModal();
+            return;
+        }
+
+        if (e.key === 'Tab') {
+            const focusable = focusableElements(modal);
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (e.shiftKey && document.activeElement === first) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
     });
 
     function openRegister(btn) {
         const data = btn.dataset;
+        state.opener = btn;
         state.title = data.title;
         state.occurrences = JSON.parse(data.occurrences || '[]');
         document.getElementById('inRegTitle').textContent = data.title;
@@ -268,7 +302,14 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             localStorage.removeItem(storageKey());
         } catch (e) {}
+        ['inRegName', 'inRegEmail', 'inRegPhone'].forEach(function(id) {
+            const input = document.getElementById(id);
+            if (input) input.value = '';
+        });
         showForm();
+        resetTurnstile();
+        const nameInput = document.getElementById('inRegName');
+        if (nameInput) nameInput.focus();
     });
 
     function showError(message) {

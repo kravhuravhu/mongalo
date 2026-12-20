@@ -12,14 +12,27 @@ class CommunityController extends Controller
     public function index(Request $request)
     {
         $brand = config('in.brands.community');
-        $today = Carbon::today();
+        $now = Carbon::now();
+        $today = $now->copy()->startOfDay();
 
         // ─── LIVE EVENTS: UPCOMING OR STILL-REPEATING ───
         $events = Event::live()->get();
 
         // ─── ONE PROGRAM PER EVENT, WITH ITS NEXT DATES ───
-        $programs = $events->map(function ($event) use ($today) {
-            $occurrences = $event->occurrencesFrom($today, 8);
+        $programs = $events->map(function ($event) use ($today, $now) {
+            // Ask for one extra occurrence because today's occurrence may
+            // already have started by the time the page is opened.
+            $occurrences = collect($event->occurrencesFrom($today, 9))
+                ->filter(function (Carbon $day) use ($event, $now) {
+                    if (!$event->time) {
+                        return $day->copy()->endOfDay()->gt($now);
+                    }
+
+                    return Carbon::parse($day->format('Y-m-d') . ' ' . $event->time)->gt($now);
+                })
+                ->take(8)
+                ->values()
+                ->all();
             if (empty($occurrences)) {
                 return null;
             }
