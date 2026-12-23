@@ -26,19 +26,24 @@ class AuthController extends Controller
         $admin = Admin::where('email', $request->email)->first();
 
         if ($admin && Hash::check($request->password, $admin->password)) {
-            $request->session()->regenerate();
+            $request->session()->forget([
+                'admin_id',
+                'admin_name',
+                'admin_password_fingerprint',
+                'admin_mfa_verified',
+            ]);
+            $request->session()->put([
+                'admin_mfa_pending_id' => $admin->id,
+                'admin_mfa_pending_at' => now()->timestamp,
+            ]);
 
-            Log::info('Admin logged in', [
+            Log::info('Admin password verified; MFA required', [
                 'admin_id' => $admin->id,
             ]);
 
-            session([
-                'admin_id' => $admin->id,
-                'admin_name' => $admin->name,
-                'admin_password_fingerprint' => hash('sha256', $admin->password),
-            ]);
-
-            return redirect()->route('admin.dashboard');
+            return $admin->two_factor_confirmed_at
+                ? redirect()->route('admin.mfa.challenge')
+                : redirect()->route('admin.mfa.setup');
         }
 
         Log::warning('Admin login failed');
@@ -176,7 +181,7 @@ class AuthController extends Controller
         $request->validate([
             'token' => 'required|string',
             'email' => 'required|email|exists:admins,email',
-+            'password' => ['required', 'string', Password::min(12)->uncompromised(), 'confirmed'],
+            'password' => ['required', 'string', Password::min(12)->uncompromised(), 'confirmed'],
         ]);
 
         // Retrieve stored reset token

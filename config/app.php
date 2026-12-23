@@ -195,6 +195,7 @@ return [
         'enabled' => env('RATE_LIMIT_ENABLED', true),
         'global' => (int) env('RATE_LIMIT_GLOBAL', 60),
         'login' => (int) env('RATE_LIMIT_LOGIN', 5),
+        'mfa' => (int) env('RATE_LIMIT_MFA', 5),
         'contact' => (int) env('RATE_LIMIT_CONTACT', 3),
         'contact_get' => (int) env('RATE_LIMIT_CONTACT_GET', 30),
         'baptism' => (int) env('RATE_LIMIT_BAPTISM', 3),
