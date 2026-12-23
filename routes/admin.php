@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Admin\AuthController;
+use App\Http\Controllers\Admin\MfaController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\EventController;
@@ -19,6 +20,12 @@ $adminRoutes = function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('admin.login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('rate.limit:login');
     Route::post('/logout', [AuthController::class, 'logout'])->name('admin.logout');
+
+    // ─── MFA ENROLLMENT / CHALLENGE ───
+    Route::get('/mfa/setup', [MfaController::class, 'showSetup'])->name('admin.mfa.setup');
+    Route::post('/mfa/setup', [MfaController::class, 'confirmSetup'])->middleware('rate.limit:mfa')->name('admin.mfa.setup.confirm');
+    Route::get('/mfa/challenge', [MfaController::class, 'showChallenge'])->name('admin.mfa.challenge');
+    Route::post('/mfa/challenge', [MfaController::class, 'verifyChallenge'])->middleware('rate.limit:mfa')->name('admin.mfa.verify');
 
     // ─── PROTECTED ROUTES ───
     Route::middleware(['admin.auth'])->group(function () {
