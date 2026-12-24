@@ -45,6 +45,9 @@ class PaymentController extends Controller
                 'errors'  => $validator->errors(),
             ], 422);
         }
+        if ($order->payment_status === 'paid') {
+            $this->clearCompletedCart($orderNumber);
+        }
 
         $book = Book::findOrFail($request->book_id);
 
@@ -247,6 +250,7 @@ class PaymentController extends Controller
 
         // ─── FIRST CHECK DATABASE - WEBHOOK MAY HAVE ALREADY UPDATED IT ───
         if ($order->payment_status === 'paid') {
+            $this->clearCompletedCart($orderNumber);
             session()->forget(['payment_order_number', 'payment_status']);
             return redirect()->route('payment.success', ['order' => $orderNumber])
                 ->with('success', 'Payment successful! Your book is now available for download.');
@@ -278,6 +282,7 @@ class PaymentController extends Controller
                         ]);
                     }
 
+                    $this->clearCompletedCart($orderNumber);
                     session()->forget(['payment_order_number', 'payment_status']);
                     
                     return redirect()->route('payment.success', ['order' => $orderNumber])
@@ -451,6 +456,22 @@ class PaymentController extends Controller
             'order' => $order,
             'canRetry' => (bool) $canRetry,
             'message' => session('error') ?? session('warning') ?? 'Payment was not completed.',
+        ]);
+    }
+
+    /** Clear only the exact cart submitted for an order that is now paid. */
+    private function clearCompletedCart(string $orderNumber): void
+    {
+        $checkoutOrder = session('payment_cart_snapshot_order');
+        if (!is_string($checkoutOrder) || !hash_equals($checkoutOrder, $orderNumber)) {
+            return;
+        }
+        if (session('book_cart', []) === session('payment_cart_snapshot', [])) {
+            session()->forget(['book_cart', 'book_cart_prefill']);
+        }
+        session()->forget([
+            'payment_cart_snapshot', 'payment_cart_snapshot_order',
+            'payment_recovery_order_number',
         ]);
     }
 
