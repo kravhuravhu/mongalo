@@ -121,9 +121,9 @@ $adminRoutes = function () {
     });
 
     // ─── FORGOT PASSWORD ───
-    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->name('admin.forgot-password');
+    Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('rate.limit:login')->name('admin.forgot-password');
     Route::get('/reset-password/{token}', [AuthController::class, 'showResetForm'])->name('admin.reset-password');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->name('admin.reset-password.update');
+    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('rate.limit:login')->name('admin.reset-password.update');
 };
 
 // Dev: Path-based

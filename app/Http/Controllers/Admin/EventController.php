@@ -223,17 +223,14 @@ class EventController extends Controller
             Mail::to($registration->email)->send(new EventRegistrationConfirmation($registration, $event));
             Log::info('Confirmation email resent by admin', [
                 'registration_id' => $registration->registration_id,
-                'email' => $registration->email,
                 'admin_id' => session('admin_id'),
-                'ip' => $request->ip(),
             ]);
             return redirect()->route('admin.events.registrations', $event->id)
                 ->with('success', 'Confirmation email resent successfully!');
-        } catch (\Exception $e) {
+        } catch (\Throwable) {
+            // Transport diagnostics may contain email addresses or credentials.
             Log::error('Failed to resend confirmation email', [
                 'registration_id' => $registration->registration_id,
-                'error' => $e->getMessage(),
-                'ip' => $request->ip(),
             ]);
             return redirect()->route('admin.events.registrations', $event->id)
                 ->with('error', 'Failed to send email. Please try again.');
