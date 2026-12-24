@@ -6,6 +6,9 @@
 
 @section('content')
 
+@if($errors->any())
+    <div class="flash-message flash-message--error" role="alert">{{ $errors->first() }}</div>
+@endif
 <div class="orders-index orders-collections">
     {{-- ─── HEADER & FILTERS ─── --}}
     <div class="orders-index__header">
@@ -105,13 +108,19 @@
                 </thead>
                 <tbody>
                     @forelse($requests as $req)
-                        @php $isBatched = $req->isBatched(); @endphp
+                        @php
+                            $isBatched = $req->isBatched();
+                            $eligible = $req->isEligibleForCollectionBatch();
+                        @endphp
                         <tr class="orders-collections__row {{ $isBatched ? 'is-batched' : '' }}">
                             <td>
                                 <input type="checkbox"
                                        name="order_ids[]"
                                        value="{{ $req->id }}"
-                                       class="batch-order-checkbox {{ $isBatched ? 'is-batched-box' : 'is-pending-box' }}">
+                                       aria-label="Select collection request {{ $req->order_number }}"
+                                       @disabled(!$eligible)
+                                       title="{{ $eligible ? 'Select for notification' : 'This request is not eligible for notification' }}"
+                                       class="batch-order-checkbox {{ $eligible ? 'is-pending-box' : 'is-batched-box' }}">
                             </td>
                             <td>
                                 <code style="font-weight: 600;">{{ $req->order_number }}</code>

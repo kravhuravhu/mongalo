@@ -143,6 +143,16 @@ class Order extends Model
         return $this->delivery_type === 'hardcopy';
     }
 
+    public function isEligibleForCollectionBatch(): bool
+    {
+        return $this->order_type === 'free_request'
+            && $this->delivery_type === 'hardcopy'
+            && in_array($this->payment_status, ['free', 'paid'], true)
+            && $this->fulfillment_status === 'awaiting_collection'
+            && $this->collection_batch_id === null
+            && $this->batch_notified_at === null;
+    }
+
     public function isDigital(): bool
     {
         return $this->delivery_type !== 'hardcopy';

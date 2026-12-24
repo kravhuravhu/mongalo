@@ -13,7 +13,7 @@
             @csrf
             <div><label for="new_admin_name">Full name</label><input id="new_admin_name" name="name" value="{{ old('name') }}" required maxlength="255"></div>
             <div><label for="new_admin_email">Email address</label><input type="email" id="new_admin_email" name="email" value="{{ old('email') }}" required maxlength="255"></div>
-            <div><label for="new_admin_role">Role</label><select id="new_admin_role" name="role" required><option value="admin" @selected(old('role') !== 'super_admin')>Admin</option><option value="super_admin" @selected(old('role') === 'super_admin')>Super admin</option></select></div>
+            <div><label for="new_admin_role">Role</label><select id="new_admin_role" name="role" required>@foreach(\App\Models\Admin::ROLE_LABELS as $value => $label)<option value="{{ $value }}" @selected(old('role', 'admin') === $value)>{{ $label }}</option>@endforeach</select></div>
             <div><label for="invite_password">Your current password</label><input type="password" id="invite_password" name="current_password" required autocomplete="current-password"></div>
             <button type="submit" class="security-btn">Create and send invitation <span class="security-mini-spinner" aria-hidden="true"></span></button>
         </form>
@@ -27,13 +27,13 @@
             @forelse($admins as $admin)
                 <tr>
                     <td><strong>{{ $admin->name }}</strong><small>{{ $admin->email }}</small>@if($admin->is($actor))<span class="security-tag">You</span>@endif</td>
-                    <td><span class="security-pill {{ $admin->is_active ? 'security-pill--success' : 'security-pill--inactive' }}">{{ $admin->is_active ? 'Active' : 'Disabled' }}</span><small>{{ $admin->role === 'super_admin' ? 'Super admin' : 'Admin' }}</small></td>
+                    <td><span class="security-pill {{ $admin->is_active ? 'security-pill--success' : 'security-pill--inactive' }}">{{ $admin->is_active ? 'Active' : 'Disabled' }}</span><small>{{ \App\Models\Admin::ROLE_LABELS[$admin->role] ?? 'Unknown role' }}</small></td>
                     <td><span class="security-pill {{ $admin->two_factor_confirmed_at ? 'security-pill--success' : 'security-pill--inactive' }}">{{ $admin->two_factor_confirmed_at ? 'Enabled' : 'Setup needed' }}</span></td>
                     <td>
                         @unless($admin->is($actor))
                             <div class="security-action-group">
                                 <form method="POST" action="{{ route('admin.admins.role', $admin) }}" data-security-form class="security-action-form">@csrf @method('PATCH')
-                                    <label for="role_{{ $admin->id }}">Role</label><select id="role_{{ $admin->id }}" name="role"><option value="admin" @selected($admin->role === 'admin')>Admin</option><option value="super_admin" @selected($admin->role === 'super_admin')>Super admin</option></select>
+                                    <label for="role_{{ $admin->id }}">Role</label><select id="role_{{ $admin->id }}" name="role">@foreach(\App\Models\Admin::ROLE_LABELS as $value => $label)<option value="{{ $value }}" @selected($admin->role === $value)>{{ $label }}</option>@endforeach</select>
                                     <input type="password" name="current_password" aria-label="Your password for role change" autocomplete="current-password" placeholder="Your password" required>
                                     <button type="submit" class="security-btn security-btn--small" data-confirm="Change this administrator's role?">Save role <span class="security-mini-spinner" aria-hidden="true"></span></button>
                                 </form>

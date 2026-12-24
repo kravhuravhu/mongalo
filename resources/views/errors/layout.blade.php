@@ -7,11 +7,11 @@
     <meta name="theme-color" content="#07090e">
     <title>@yield('title', 'Error · ' . env('PROJECT_NAME', 'IN.iN'))</title>
 
-    {{-- ─── ICONS ─── --}}
-    <link rel="icon" type="image/svg+xml" href="{{ secure_asset('images/icons/am/icon.svg') }}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ secure_asset('images/icons/am/favicon-32.png') }}">
-    <link rel="shortcut icon" href="{{ secure_asset('images/icons/am/favicon.ico') }}">
-    <link rel="apple-touch-icon" href="{{ secure_asset('images/icons/am/apple-touch-icon.png') }}">
+    {{-- The in icon files are present in public/images/icons/in. --}}
+    <link rel="icon" type="image/svg+xml" href="{{ secure_asset('images/icons/in/icon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ secure_asset('images/icons/in/favicon-32.png') }}">
+    <link rel="shortcut icon" href="{{ secure_asset('images/icons/in/favicon.ico') }}">
+    <link rel="apple-touch-icon" href="{{ secure_asset('images/icons/in/apple-touch-icon.png') }}">
     
     {{-- ─── FONTS + ICON FONT ─── --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -23,6 +23,7 @@ class AdminMiddleware
             return redirect()->route('admin.login')
                 ->withErrors(['email' => 'Your admin session has expired. Please sign in again.']);
         }
+        abort_unless($admin->canAccessAdminRoute($request->route()?->getName()), 403);
         return $next($request);
     }
 }

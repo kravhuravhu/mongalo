@@ -44,7 +44,7 @@ class AdminAccountController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('admins', 'email')],
-            'role' => ['required', Rule::in(['admin', 'super_admin'])],
+            'role' => ['required', Rule::in(array_keys(Admin::ROLE_LABELS))],
         ]);
         if (!$mailer->available()) {
             return back()->withInput($request->only('name', 'email', 'role'))
@@ -96,7 +96,7 @@ class AdminAccountController extends Controller
     {
         $actor = $this->superAdmin($request);
         $this->confirmPassword($request, $actor);
-        $data = $request->validate(['role' => ['required', Rule::in(['admin', 'super_admin'])]]);
+        $data = $request->validate(['role' => ['required', Rule::in(array_keys(Admin::ROLE_LABELS))]]);
         if ($admin->is($actor)) {
             return back()->with('error', 'You cannot change your own role.');
         }
