@@ -1,9 +1,11 @@
 @php
-    $pendingBaptisms = App\Models\BaptismRequest::where('status', 'pending')->count();
-    $unreadMessages = App\Models\ContactMessage::where('status', 'unread')->count();
-    $pendingInvites = App\Models\InviteRequest::where('status', 'pending')->count();
-    $pendingOrders = App\Models\Order::where('payment_status', 'pending')->count();
-    $awaitingCollections = App\Models\Order::where('fulfillment_status', 'awaiting_collection')->whereNull('batch_notified_at')->count();
+    $currentAdmin = \App\Models\Admin::find(session('admin_id'));
+    $canRoute = static fn (string $route): bool => $currentAdmin?->canAccessAdminRoute($route) ?? false;
+    $pendingBaptisms = $canRoute('admin.baptisms') ? App\Models\BaptismRequest::where('status', 'pending')->count() : 0;
+    $unreadMessages = $canRoute('admin.messages') ? App\Models\ContactMessage::where('status', 'unread')->count() : 0;
+    $pendingInvites = $canRoute('admin.invites') ? App\Models\InviteRequest::where('status', 'pending')->count() : 0;
+    $pendingOrders = $canRoute('admin.orders.index') ? App\Models\Order::where('payment_status', 'pending')->count() : 0;
+    $awaitingCollections = $canRoute('admin.orders.collections') ? App\Models\Order::where('fulfillment_status', 'awaiting_collection')->whereNull('batch_notified_at')->count() : 0;
 @endphp
 
 <aside class="admin-sidebar">
@@ -25,21 +27,26 @@
         {{-- ─── CONTENT ─── --}}
         <span class="nav-label">Content</span>
 
+        @if($canRoute('admin.books.index'))
         <a href="{{ route('admin.books.index') }}" 
            class="nav-item {{ request()->routeIs('admin.books.*') ? 'active' : '' }}">
             <i class="fas fa-book"></i>
             <span>Books</span>
         </a>
+        @endif
 
+        @if($canRoute('admin.events.index'))
         <a href="{{ route('admin.events.index') }}" 
            class="nav-item {{ request()->routeIs('admin.events.*') ? 'active' : '' }}">
             <i class="fas fa-calendar-alt"></i>
             <span>Events</span>
         </a>
+        @endif
 
         {{-- ─── ENGAGEMENT ─── --}}
         <span class="nav-label">Engagement</span>
 
+        @if($canRoute('admin.orders.index'))
         <a href="{{ route('admin.orders.index') }}" 
            class="nav-item {{ (request()->routeIs('admin.orders.index') || request()->routeIs('admin.orders.show')) ? 'active' : '' }}">
             <i class="fas fa-shopping-cart"></i>
@@ -48,7 +55,9 @@
                 <span class="nav-badge">{{ $pendingOrders }}</span>
             @endif
         </a>
+        @endif
 
+        @if($canRoute('admin.orders.collections'))
         <a href="{{ route('admin.orders.collections') }}"
            class="nav-item {{ request()->routeIs('admin.orders.collections*') ? 'active' : '' }}">
             <i class="fas fa-box-open"></i>
@@ -57,6 +66,7 @@
                 <span class="nav-badge">{{ $awaitingCollections }}</span>
             @endif
         </a>
+        @endif
 
         <!-- <a href="{{ route('admin.baptisms') }}" 
            class="nav-item {{ request()->routeIs('admin.baptisms') ? 'active' : '' }}">
@@ -67,6 +77,7 @@
             @endif
         </a> -->
 
+        @if($canRoute('admin.messages'))
         <a href="{{ route('admin.messages') }}" 
            class="nav-item {{ request()->routeIs('admin.messages.*') ? 'active' : '' }}">
             <i class="fas fa-envelope"></i>
@@ -75,7 +86,9 @@
                 <span class="nav-badge nav-badge--danger">{{ $unreadMessages }}</span>
             @endif
         </a>
+        @endif
 
+        @if($canRoute('admin.invites'))
         <a href="{{ route('admin.invites') }}" 
            class="nav-item {{ request()->routeIs('admin.invites') ? 'active' : '' }}">
             <i class="fas fa-handshake"></i>
@@ -84,31 +97,36 @@
                 <span class="nav-badge">{{ $pendingInvites }}</span>
             @endif
         </a>
+        @endif
 
         {{-- ─── SYSTEM ─── --}}
         <span class="nav-label">System</span>
 
+        @if($canRoute('admin.cache.index'))
         <a href="{{ route('admin.cache.index') }}" 
            class="nav-item {{ request()->routeIs('admin.cache.*') ? 'active' : '' }}">
             <i class="fas fa-database"></i>
             <span>Cache</span>
         </a>
+        @endif
 
         {{-- ─── SYSTEM ─── --}}
         <span class="nav-label">System</span>
 
+        @if($canRoute('admin.settings.index'))
         <a href="{{ route('admin.settings.index') }}"
            class="nav-item {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
             <i class="fas fa-cog"></i>
             <span>Settings</span>
         </a>
+        @endif
 
         <a href="{{ route('admin.security.index') }}" class="nav-item {{ request()->routeIs('admin.security.*') ? 'active' : '' }}">
             <i class="fas fa-shield-alt"></i>
             <span>Account Security</span>
         </a>
 
-        @if(($currentAdmin = \App\Models\Admin::find(session('admin_id'))) && $currentAdmin->isSuperAdmin())
+        @if($currentAdmin && $currentAdmin->isSuperAdmin())
             <a href="{{ route('admin.admins.index') }}" class="nav-item {{ request()->routeIs('admin.admins.*') ? 'active' : '' }}">
                 <i class="fas fa-users-cog"></i>
                 <span>Administrators</span>
@@ -123,6 +141,7 @@
         @endif
 
         {{-- ─── EXPORTS (Collapsible) ─── --}}
+        @if($canRoute('admin.export.orders') || $canRoute('admin.export.registrations') || $canRoute('admin.export.baptisms') || $canRoute('admin.export.messages'))
         <div class="nav-item nav-item--toggle" id="exportsToggle">
             <i class="fas fa-file-export"></i>
             <span>Exports</span>
@@ -130,23 +149,32 @@
         </div>
 
         <div class="nav-submenu" id="exportsSubmenu">
+            @if($canRoute('admin.export.orders'))
             <a href="{{ route('admin.export.orders') }}" class="nav-item nav-item--sub">
                 <i class="fas fa-file-csv"></i>
                 <span>Orders</span>
             </a>
+            @endif
+            @if($canRoute('admin.export.registrations'))
             <a href="{{ route('admin.export.registrations') }}" class="nav-item nav-item--sub">
                 <i class="fas fa-file-csv"></i>
                 <span>Registrations</span>
             </a>
+            @endif
+            @if($canRoute('admin.export.baptisms'))
             <a href="{{ route('admin.export.baptisms') }}" class="nav-item nav-item--sub">
                 <i class="fas fa-file-csv"></i>
                 <span>Baptisms</span>
             </a>
+            @endif
+            @if($canRoute('admin.export.messages'))
             <a href="{{ route('admin.export.messages') }}" class="nav-item nav-item--sub">
                 <i class="fas fa-file-csv"></i>
                 <span>Messages</span>
             </a>
+            @endif
         </div>
+        @endif
 
         {{-- ─── ACTIONS ─── --}}
         <span class="nav-label">Actions</span>

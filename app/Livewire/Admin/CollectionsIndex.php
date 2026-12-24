@@ -49,10 +49,27 @@ class CollectionsIndex extends Component
 
     public function updatedSelectedIds(): void
     {
-        $this->selectedIds = array_values(array_unique(array_filter(
-            array_map('strval', $this->selectedIds),
-            static fn (string $id) => ctype_digit($id) && (int) $id > 0
-        )));
+        $this->selectedIds = $this->eligibleOnPage(
+            $this->selectedIds, $this->queue()->paginate(30)->getCollection()
+        );
+    }
+
+    /** Keep only eligible, currently visible IDs, including after a poll. */
+    private function eligibleOnPage(array $requested, iterable $visible): array
+    {
+        $ids = [];
+        foreach ($requested as $id) {
+            if ((is_string($id) || is_int($id)) && ctype_digit((string) $id) && (int) $id > 0) {
+                $ids[(string) $id] = true;
+            }
+        }
+        $approved = [];
+        foreach ($visible as $order) {
+            if ($order->isEligibleForCollectionBatch() && isset($ids[(string) $order->id])) {
+                $approved[] = (string) $order->id;
+            }
+        }
+        return $approved;
     }
 
     public function setState(string $state): void
@@ -129,6 +146,7 @@ class CollectionsIndex extends Component
     {
         app(AdminRealtimeSession::class)->requireAdminRoute('admin.orders.collections');
         $requests = $this->queue()->paginate(30);
+        $this->selectedIds = $this->eligibleOnPage($this->selectedIds, $requests->getCollection());
         $pendingCount = Order::where('fulfillment_status', 'awaiting_collection')
             ->whereNull('batch_notified_at')->count();
         $batchedCount = Order::whereNotNull('batch_notified_at')->count();

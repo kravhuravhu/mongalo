@@ -10,6 +10,7 @@ use App\Models\ContactMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use Carbon\Carbon;
+use App\Support\CsvExportSafety;
 
 class ExportController extends Controller
 {
@@ -266,7 +267,8 @@ class ExportController extends Controller
 
             // ─── WRITE ROWS ───
             foreach ($rows as $row) {
-                fputcsv($handle, $row);
+                // Customer text is untrusted even when opened in a spreadsheet.
+                fputcsv($handle, array_map([CsvExportSafety::class, 'neutralize'], $row), ',', '"', '');
             }
 
             fclose($handle);
@@ -275,8 +277,9 @@ class ExportController extends Controller
         return Response::stream($callback, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
-            'Pragma' => 'public',
+            'Cache-Control' => 'private, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
             'Expires' => '0',
         ]);
     }

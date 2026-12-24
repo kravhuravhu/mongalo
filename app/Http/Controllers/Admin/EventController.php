@@ -240,10 +240,11 @@ class EventController extends Controller
             return back()->with('error', 'Only active bookings can receive a new confirmation email.');
         }
         $event = $registration->event;
+        $mailEvent = \App\Support\BookingMailEvent::forRegistration($registration);
 
         try {
             app(\App\Services\NotificationAttemptTracker::class)->send(
-                $registration->email, new EventRegistrationConfirmation($registration, $event),
+                $registration->email, new EventRegistrationConfirmation($registration, $mailEvent),
                 'event_confirmation_resend', 'event_registration', $registration->id
             );
             Log::info('Confirmation email resent by admin', [

@@ -260,4 +260,18 @@ class LivewireCollectionsRegistrationsTest extends TestCase
                 DB::table('event_registrations')->where('id', $id)->value('payment_status'));
         }
     }
+
+    public function test_collection_selection_drops_ineligible_ids_on_update_and_refresh(): void
+    {
+        $this->signIn('orders_manager');
+        $good = $this->order('ORD-VALID');
+        $bad = $this->order('ORD-BAD', 'refunded');
+
+        $component = Livewire::test(CollectionsIndex::class)
+            ->set('selectedIds', [(string) $good, (string) $bad, '99999'])
+            ->assertSet('selectedIds', [(string) $good]);
+
+        DB::table('orders')->where('id', $good)->update(['payment_status' => 'failed']);
+        $component->call('selectVisible')->assertSet('selectedIds', []);
+    }
 }

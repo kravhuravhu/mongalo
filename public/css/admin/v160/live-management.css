@@ -18,5 +18,11 @@
 .live-ops__date--active { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
 .live-ops form .registrations-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .live-ops table { min-width: 850px; }
-.live-ops .table-wrap { overflow-x: auto; }
+.live-ops .table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+.live-ops .table-wrap:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.live-ops__field input:focus-visible, .live-ops__field select:focus-visible,
+.live-ops__filters button:focus-visible, .live-ops__date:focus-visible {
+    outline: 2px solid var(--gold); outline-offset: 2px;
+}
+.live-ops__date, .live-ops__toolbar button { min-height: 44px; }
 @media (max-width: 700px) { .live-ops__filters { align-items: stretch; } .live-ops__field { flex-basis: 100%; } .live-ops__toolbar { flex-direction: column; align-items: flex-start; } }
