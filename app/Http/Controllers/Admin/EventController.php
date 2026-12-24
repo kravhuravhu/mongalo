@@ -17,7 +17,8 @@ class EventController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Event::query();
+        // Avoid one query per row for all-time registrations.
+        $query = Event::query()->withCount('registrations');
         
         // ─── SEARCH ───
         if ($request->search) {

@@ -77,6 +77,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const submitText = document.getElementById('inRegSubmitText');
     const submitLoader = document.getElementById('inRegSubmitLoader');
     const state = { title: '', occurrences: [], timer: null, target: null, opener: null };
+    // A verification token is single-use. Never send it in parallel requests.
+    let registrationInFlight = false;
 
     function pad(n) {
         return String(n).padStart(2, '0');
@@ -174,9 +176,10 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     function resetTurnstile() {
+        const widget = form.querySelector('.cf-turnstile');
+        if (!widget) return;
         try {
-            const widget = form.querySelector('.cf-turnstile');
-            if (window.turnstile && widget && widget.querySelector('iframe')) {
+            if (window.turnstile && typeof window.turnstile.reset === 'function') {
                 window.turnstile.reset(widget);
             }
         } catch (err) {
@@ -319,7 +322,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
     form.addEventListener('submit', function(e) {
         e.preventDefault();
+        if (registrationInFlight) return;
         errorBox.hidden = true;
+
+        // The widget must have produced a fresh response for this attendee.
+        const tokenField = form.querySelector('[name="cf-turnstile-response"]');
+        if (!tokenField || !tokenField.value.trim()) {
+            resetTurnstile();
+            showError('Please complete the human verification and try again.');
+            return;
+        }
+        registrationInFlight = true;
         submitBtn.disabled = true;
         submitText.hidden = true;
         submitLoader.hidden = false;
@@ -364,12 +377,19 @@ document.addEventListener('DOMContentLoaded', function() {
                 const first = Object.values(data.errors)[0];
                 if (first && first.length) message = first[0];
             }
+            if (/already been validated|timeout-or-duplicate/i.test(message)) {
+                message = 'Your verification expired or has already been used. Complete the new verification and try again.';
+            }
             showError(message);
-            resetTurnstile();
         })
         .catch(function() {
             resetSubmit();
             showError('Registration failed. Please try again.');
+        })
+        .finally(function() {
+            registrationInFlight = false;
+            // Every attempted POST consumes this token, including validation failures.
+            // Refresh it for the next attendee without reloading the page.
             resetTurnstile();
         });
     });

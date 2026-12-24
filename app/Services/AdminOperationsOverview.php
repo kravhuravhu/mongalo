@@ -28,8 +28,8 @@ final class AdminOperationsOverview
 
         $full = $this->isFullAdmin($admin);
         $cards = [];
-        $add = static function (string $label, int $count, string $route, string $icon, string $hint) use (&$cards): void {
-            $cards[] = compact('label', 'count', 'route', 'icon', 'hint');
+        $add = static function (string $label, int $count, string $route, string $icon, string $hint, array $parameters = []) use (&$cards): void {
+            $cards[] = compact('label', 'count', 'route', 'icon', 'hint', 'parameters');
         };
 
         if ($full || $admin->role === 'orders_manager') {
@@ -37,7 +37,7 @@ final class AdminOperationsOverview
                 ->where('payment_status', 'paid')->where('delivery_type', 'hardcopy')
                 ->whereIn('fulfillment_status', ['awaiting_shipment', 'awaiting_address'])
                 ->where('created_at', '<=', now()->subHours(48))->count(),
-                'admin.orders.index', 'truck', 'Paid hardcopies needing attention');
+                'admin.orders.index', 'truck', 'Paid hardcopies needing attention', ['fulfillment' => 'overdue_shipment']);
             $add('Free collections to schedule', Order::query()
                 ->where('order_type', 'free_request')->where('delivery_type', 'hardcopy')
                 ->whereIn('payment_status', ['paid', 'free'])

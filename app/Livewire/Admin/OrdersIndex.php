@@ -15,7 +15,7 @@ class OrdersIndex extends Component
 
     private const FILTERS = [
         'all', 'pending', 'paid', 'failed', 'refunded', 'free',
-        'hardcopy', 'awaiting_shipment', 'free_request', 'awaiting_collection',
+        'hardcopy', 'awaiting_shipment', 'overdue_shipment', 'free_request', 'awaiting_collection',
     ];
 
     public string $search = '';
@@ -92,6 +92,11 @@ class OrdersIndex extends Component
             $query->where('delivery_type', 'hardcopy');
         } elseif ($filter === 'awaiting_shipment' || $filter === 'awaiting_collection') {
             $query->where('fulfillment_status', $filter);
+        } elseif ($filter === 'overdue_shipment') {
+            // Must match the dashboard's 48-hour overdue shipments card.
+            $query->where('payment_status', 'paid')->where('delivery_type', 'hardcopy')
+                ->whereIn('fulfillment_status', ['awaiting_shipment', 'awaiting_address'])
+                ->where('created_at', '<=', now()->subHours(48));
         } elseif ($filter === 'free_request') {
             $query->whereIn('order_type', ['free_request', 'mixed']);
         }
@@ -112,7 +117,8 @@ class OrdersIndex extends Component
             'all' => 'All', 'pending' => 'Pending', 'paid' => 'Paid',
             'failed' => 'Failed', 'refunded' => 'Refunded', 'free' => 'Free',
             'hardcopy' => 'Hard copy', 'awaiting_shipment' => 'Awaiting shipment',
-            'free_request' => 'Free requests', 'awaiting_collection' => 'Awaiting collection',
+            'overdue_shipment' => 'Overdue 48h+', 'free_request' => 'Free requests',
+            'awaiting_collection' => 'Awaiting collection',
         ];
 
         return view('livewire.admin.orders-index', compact('orders', 'stats', 'filters', 'filter'));

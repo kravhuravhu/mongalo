@@ -110,7 +110,9 @@
                                 @endforelse
                             </td>
                             <td>
-                                @if($req->fulfillment_status === 'collected')
+                                @if(!in_array($req->payment_status, ['paid', 'free'], true))
+                                    <span class="badge badge-pending">Payment unresolved ({{ ucfirst($req->payment_status) }})</span>
+                                @elseif($req->fulfillment_status === 'collected')
                                     <span class="badge badge-completed">Collected</span>
                                 @elseif($req->isBatched())
                                     <span class="badge badge-contacted">Batch sent</span>

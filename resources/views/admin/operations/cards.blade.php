@@ -6,7 +6,7 @@
     </div>
     <div class="ops-grid">
         @foreach($operationCards as $card)
-            <a class="ops-card" href="{{ route($card['route']) }}">
+            <a class="ops-card" href="{{ route($card['route'], $card['parameters'] ?? []) }}">
                 <span class="ops-card__icon"><i class="fas fa-{{ $card['icon'] }}" aria-hidden="true"></i></span>
                 <span class="ops-card__count">{{ number_format($card['count']) }}</span>
                 <strong>{{ $card['label'] }}</strong>
