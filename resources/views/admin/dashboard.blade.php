@@ -7,15 +7,13 @@
 @section('content')
 
 @push('styles')
-@livewireStyles
+    @livewireStyles
 @endpush
 @push('scripts')
-@livewireScripts
+    @livewireScripts
 @endpush
 
 <div class="dashboard">
-    @livewire('admin.operations-pulse')
-
     {{-- ─── CHARTS ROW ─── --}}
     <div class="dashboard__charts-row dashboard__charts-row--three">
         {{-- REVENUE CHART --}}
@@ -411,6 +409,8 @@
         </div>
     </div>
 
+    {{-- Operational queues follow charts, three columns, and stat cards. --}}
+    @livewire('admin.operations-pulse')
 </div>
 
 @push('scripts')

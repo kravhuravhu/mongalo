@@ -1,0 +1,7 @@
+/* Shared branded email styles. Critical styles are also inline for email-client support. */
+body { margin: 0; padding: 0; background-color: #f7f5f2; color: #1a1a2e; }
+table { border-spacing: 0; }
+img { border: 0; max-width: 100%; height: auto; }
+a { color: #a67c4e; }
+.email-action { display: inline-block; padding: 13px 22px; background: #b8926a; color: #fff !important; border-radius: 30px; text-decoration: none; font-weight: 700; }
+@media (max-width: 640px) { .email-content { padding: 24px 20px !important; } }

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/app.css') }}">
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/auth.css') }}">
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v160/mfa.css') }}">
+    <link rel="stylesheet" href="{{ secure_asset('css/admin/v170/auth-experience.css') }}">
 </head>
 <body class="auth-login mfa-body">
 <main class="mfa-card mfa-card--wide">

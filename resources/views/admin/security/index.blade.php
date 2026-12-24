@@ -1,7 +1,7 @@
 @extends('admin.layouts.admin')
 @section('title', 'Account Security')
 @section('page-title', 'Account Security')
-@section('breadcrumb', 'System / Account Security')
+@section('breadcrumb', 'Settings / Account Security')
 @section('content')
 <div class="security-page">
     <header class="security-heading"><div><p class="security-eyebrow">Admin profile</p><h2>Sign-in and recovery</h2><p>Manage your verification methods and emergency recovery options.</p></div><span class="security-pill security-pill--success">Two-factor enabled</span></header>

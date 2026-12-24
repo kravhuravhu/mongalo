@@ -24,6 +24,7 @@
     <!-- Admin CSS v1.5.0 -->
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/app.css') }}">
     @stack('styles')
+    <link rel="stylesheet" href="{{ secure_asset('css/admin/v170/admin-experience.css') }}">
 
     <!-- Chart.js -->
     @if(request()->routeIs('admin.dashboard'))
@@ -43,7 +44,7 @@
 {{-- ─── MAIN CONTENT ─── --}}
 <div class="admin-wrapper" id="adminWrapper">
     {{-- Sidebar --}}
-    @include('admin.components.sidebar')
+    @include('admin.components.sidebar-v22')
 
     {{-- Sidebar Mobile Toggle --}}
     <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">

@@ -1,7 +1,7 @@
 @extends('admin.layouts.admin')
 @section('title', 'Notification Attempts | ' . env('PROJECT_NAME', 'IN.iN'))
 @section('page-title', 'Notification Attempts')
-@section('breadcrumb', 'System / Notifications')
+@section('breadcrumb', 'Settings / Notifications')
 @section('content')
 <div class="ops-page">
     <header class="ops-intro">
