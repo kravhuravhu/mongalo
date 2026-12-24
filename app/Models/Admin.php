@@ -28,7 +28,13 @@ class Admin extends Authenticatable
         'two_factor_secret' => 'encrypted',
         'two_factor_recovery_codes' => 'encrypted:array',
         'two_factor_confirmed_at' => 'datetime',
+        'is_active' => 'boolean',
      ];
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->is_active && $this->role === 'super_admin';
+    }
 
     protected $table = 'admins';
 }

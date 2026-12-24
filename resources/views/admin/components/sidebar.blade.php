@@ -103,6 +103,18 @@
             <span>Settings</span>
         </a>
 
+        <a href="{{ route('admin.security.index') }}" class="nav-item {{ request()->routeIs('admin.security.*') ? 'active' : '' }}">
+            <i class="fas fa-shield-alt"></i>
+            <span>Account Security</span>
+        </a>
+
+        @if(($currentAdmin = \App\Models\Admin::find(session('admin_id'))) && $currentAdmin->isSuperAdmin())
+            <a href="{{ route('admin.admins.index') }}" class="nav-item {{ request()->routeIs('admin.admins.*') ? 'active' : '' }}">
+                <i class="fas fa-users-cog"></i>
+                <span>Administrators</span>
+            </a>
+        @endif
+
         {{-- ─── EXPORTS (Collapsible) ─── --}}
         <div class="nav-item nav-item--toggle" id="exportsToggle">
             <i class="fas fa-file-export"></i>

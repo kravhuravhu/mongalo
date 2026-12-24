@@ -35,6 +35,7 @@ class AdminEmailOtpTest extends TestCase
         $otp->issue($session, 12, '123456');
 
         $this->assertFalse($otp->canSend($session, 12));
+        $this->assertGreaterThan(0, $otp->retryAfter($session, 12));
         $challenge = $session->get('admin_mfa_email_otp');
         $challenge['expires_at'] = time() - 1;
         $session->put('admin_mfa_email_otp', $challenge);
@@ -46,6 +47,7 @@ class AdminEmailOtpTest extends TestCase
         $cooldown['sent_at'] = time() - AdminEmailOtp::RESEND_AFTER_SECONDS;
         $session->put('admin_mfa_email_otp_cooldown', $cooldown);
         $this->assertTrue($otp->canSend($session, 12));
+        $this->assertSame(0, $otp->retryAfter($session, 12));
     }
 
     public function test_email_code_is_disabled_after_five_wrong_attempts(): void

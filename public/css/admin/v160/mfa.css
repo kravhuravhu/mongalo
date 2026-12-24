@@ -1,0 +1,51 @@
+/* Admin two-factor authentication. All styles are scoped to mfa components. */
+.mfa-body { min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: clamp(24px, 5vw, 64px) 16px; background: radial-gradient(circle at 75% 4%, rgba(184,146,106,.22), transparent 34%), linear-gradient(145deg, #10293f, #071522); color: #172f42; }
+.mfa-card { width: min(100%, 560px); margin: 0 auto; padding: clamp(24px, 4vw, 44px); border-radius: 22px; background: #fffdfa; box-shadow: 0 30px 90px rgba(0,0,0,.25); }
+.mfa-card--wide { max-width: 620px; }
+.mfa-brand { display: inline-flex; gap: .55rem; align-items: center; color: #14324a; font-size: .88rem; font-weight: 800; letter-spacing: .03em; text-decoration: none; }
+.mfa-brand span { padding: .27rem .54rem; background: #14324a; color: #fff; border-radius: 6px; font-size: .68rem; text-transform: uppercase; }
+.mfa-card__heading { margin: 29px 0 24px; }
+.mfa-eyebrow { color: #946e42; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .14em; margin: 0 0 8px; }
+.mfa-card__heading h1 { font-family: Georgia, serif; font-size: clamp(1.7rem, 3vw, 2.25rem); color: #14324a; margin: 0 0 9px; line-height: 1.15; }
+.mfa-card__heading p:not(.mfa-eyebrow) { color: #526371; line-height: 1.65; margin: 0; }
+.mfa-tabs { display: flex; gap: 5px; background: #edf1f3; border-radius: 11px; padding: 5px; margin-bottom: 27px; }
+.mfa-tab { flex: 1; background: transparent; border: 0; border-radius: 8px; cursor: pointer; color: #506172; padding: 12px 8px; font-size: .81rem; font-weight: 700; min-width: 0; transition: background .15s, color .15s; }
+.mfa-tab[aria-selected="true"] { background: #fff; color: #14324a; box-shadow: 0 2px 8px rgba(15,35,53,.12); }
+.mfa-tab:hover { color: #14324a; }
+.mfa-tab:focus-visible, .mfa-btn:focus-visible, .mfa-details summary:focus-visible { outline: 3px solid #9a764b; outline-offset: 3px; }
+.mfa-panel[hidden], [data-mfa-email-status][hidden] { display: none !important; }
+.mfa-step-heading { display: flex; align-items: flex-start; gap: 13px; margin-bottom: 20px; }
+.mfa-step-heading h2 { font-size: 1.05rem; line-height: 1.25; color: #14324a; margin: 0 0 6px; }
+.mfa-step-heading p { color: #5b6d79; font-size: .9rem; line-height: 1.65; margin: 0; }
+.mfa-step-number { display: grid; flex-shrink: 0; place-items: center; width: 35px; height: 35px; border-radius: 50%; color: #875f34; background: #f5ebdd; font-weight: 800; font-size: .79rem; }
+.mfa-qr { display: flex; justify-content: center; padding: 20px; border: 1px solid #e1e6e9; border-radius: 14px; background: #fff; margin-bottom: 16px; }
+.mfa-qr img { display: block; width: min(240px, 100%); height: auto; }
+.mfa-details { margin-bottom: 21px; padding: 12px 15px; border: 1px solid #e0e6ea; border-radius: 10px; }
+.mfa-details summary { color: #214864; cursor: pointer; font-weight: 700; font-size: .85rem; }
+.mfa-details p { margin: 12px 0 0; font-size: .86rem; }
+.mfa-details a { color: #1c668f; }
+.mfa-secret { display: block; overflow-wrap: anywhere; padding: 11px; margin-top: 12px; background: #f1f5f6; color: #19374b; border-radius: 7px; user-select: all; }
+.mfa-form { display: grid; gap: 11px; margin: 0 0 16px; }
+.mfa-form label { color: #31475a; font-size: .82rem; font-weight: 750; }
+.mfa-form input { width: 100%; background: #fff; border: 1px solid #c9d4db; color: #142f45; border-radius: 10px; padding: 13px 15px; font-size: 1rem; letter-spacing: .07em; min-height: 48px; }
+.mfa-form input:focus { outline: 3px solid rgba(184,146,106,.2); border-color: #9c784d; }
+.mfa-btn { position: relative; width: 100%; display: inline-flex; justify-content: center; align-items: center; gap: 10px; border: 1px solid #14324a; border-radius: 10px; padding: 13px 16px; background: #14324a; color: #fff; font-size: .89rem; font-weight: 750; min-height: 48px; cursor: pointer; text-align: center; text-decoration: none; }
+.mfa-btn:hover { background: #224d68; border-color: #224d68; color: #fff; }
+.mfa-btn:disabled { opacity: .7; cursor: progress; }
+.mfa-btn--secondary { background: #fff; color: #173a53; }
+.mfa-btn--secondary:hover { background: #ecf2f5; color: #173a53; }
+.mfa-btn--link { margin-top: 22px; }
+.mfa-spinner { display: none; flex: 0 0 auto; width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+.mfa-btn[aria-busy="true"] .mfa-spinner { display: inline-block; animation: mfa-spin .65s linear infinite; }
+@keyframes mfa-spin { to { transform: rotate(360deg); } }
+.mfa-alert { padding: 12px 14px; border-radius: 9px; margin: 0 0 18px; font-size: .85rem; line-height: 1.55; }
+.mfa-alert--error { color: #8d2923; background: #fff0ed; border: 1px solid #f0c7c1; }
+.mfa-alert--success { color: #175639; background: #e8f7ed; border: 1px solid #c6e8d0; }
+.mfa-alert--info { color: #224f69; background: #eaf3f8; border: 1px solid #cddfeb; }
+.mfa-help, .mfa-footnote { color: #687b88; font-size: .8rem; line-height: 1.65; }
+.mfa-footnote { margin: 26px 0 0; border-top: 1px solid #e5e9ec; padding-top: 18px; }
+.mfa-codes { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 20px 0; padding: 0; }
+.mfa-codes li { text-align: center; background: #eff3f5; border: 1px solid #dfe6ea; border-radius: 8px; padding: 13px 6px; }
+.mfa-codes code { font-size: .9rem; color: #173a53; user-select: all; }
+@media (max-width: 480px) { .mfa-card { padding: 22px 18px; border-radius: 16px; } .mfa-tab { font-size: .75rem; padding: 11px 5px; } .mfa-codes { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .mfa-spinner { animation-duration: 1.6s !important; } .mfa-tab { transition: none; } }
