@@ -72,7 +72,7 @@ final class EventBookingService
     {
         $query = EventRegistration::query()
             ->where('event_id', $eventId)
-            ->whereNotIn('payment_status', ['failed', 'refunded'])
+            ->whereNotIn('payment_status', ['failed', 'refunded', 'cancelled'])
             ->where(function (Builder $query) {
                 $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
             });

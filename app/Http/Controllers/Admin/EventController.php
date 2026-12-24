@@ -172,6 +172,10 @@ class EventController extends Controller
     
     public function updateRegistration(Request $request, EventRegistration $registration)
     {
+        // Cancelled places may have been reassigned. Do not silently restore one.
+        if ($registration->payment_status === 'cancelled') {
+            return back()->with('error', 'This booking was cancelled. The customer must register again.');
+        }
         // ─── Determine new status ───
         $status = $request->input('status', 'paid');
         
@@ -217,6 +221,9 @@ class EventController extends Controller
 
     public function resendConfirmation(EventRegistration $registration, Request $request)
     {
+        if ($registration->payment_status === 'cancelled') {
+            return back()->with('error', 'A cancelled booking cannot be confirmed again.');
+        }
         $event = $registration->event;
 
         try {

@@ -14,6 +14,7 @@ use App\Http\Controllers\Web\PaymentController;
 use App\Http\Controllers\Web\CartController;
 use App\Http\Controllers\Web\PrivacyController;
 use App\Http\Controllers\Web\TermsController;
+use App\Http\Controllers\Web\CustomerSelfServiceController;
 
 // ─── HOME ───
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -38,6 +39,23 @@ Route::get('/events/{slug}', [EventController::class, 'show'])->name('events.sho
 Route::post('/events/register', [EventController::class, 'register'])
     ->name('events.register')
     ->middleware('rate.limit:payment');
+
+// ─── EMAIL-VERIFIED CUSTOMER SELF-SERVICE ───
+Route::prefix('self-service')->name('customer.')->group(function () {
+    Route::get('/', [CustomerSelfServiceController::class, 'index'])->name('index');
+    Route::post('/order-link', [CustomerSelfServiceController::class, 'requestOrderLink'])
+        ->middleware('rate.limit:customer_access')->name('order.request');
+    Route::post('/booking-link', [CustomerSelfServiceController::class, 'requestBookingLink'])
+        ->middleware('rate.limit:customer_access')->name('booking.request');
+    Route::get('/order/{order}', [CustomerSelfServiceController::class, 'order'])
+        ->middleware('signed')->name('order.view');
+    Route::get('/booking/{registration}', [CustomerSelfServiceController::class, 'booking'])
+        ->middleware('signed')->name('booking.view');
+    Route::post('/booking/{registration}/cancel', [CustomerSelfServiceController::class, 'cancelBooking'])
+        ->middleware(['signed', 'rate.limit:customer_access'])->name('booking.cancel');
+    Route::post('/booking/{registration}/reschedule', [CustomerSelfServiceController::class, 'rescheduleBooking'])
+        ->middleware(['signed', 'rate.limit:customer_access'])->name('booking.reschedule');
+});
 
 // ─── INVITE ARTHUR ───
 Route::get('/invite', [InviteController::class, 'index'])->name('invite');
