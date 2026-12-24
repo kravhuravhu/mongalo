@@ -16,95 +16,6 @@
 <div class="dashboard">
     @livewire('admin.operations-pulse')
 
-    {{-- ─── STATS CARDS ─── --}}
-    <div class="dashboard__stats-grid">
-        {{-- Total Orders --}}
-        <div class="dashboard__stat-card dashboard__stat-card--orders">
-            <div class="dashboard__stat-icon">
-                <i class="fas fa-shopping-cart"></i>
-            </div>
-            <div class="dashboard__stat-content">
-                <span class="dashboard__stat-number">{{ $stats['total_orders'] }}</span>
-                <span class="dashboard__stat-label">Total Orders</span>
-            </div>
-        </div>
-
-        {{-- Total Revenue --}}
-        <div class="dashboard__stat-card dashboard__stat-card--revenue">
-            <div class="dashboard__stat-icon">
-                <i class="fas fa-credit-card"></i>
-            </div>
-            <div class="dashboard__stat-content">
-                <span class="dashboard__stat-number">R{{ number_format($stats['total_revenue'], 0) }}</span>
-                <span class="dashboard__stat-label">Total Revenue</span>
-                @if($stats['revenue_change'] > 0)
-                    <span class="dashboard__stat-change dashboard__stat-change--up">
-                        <i class="fas fa-arrow-up"></i> +{{ $stats['revenue_change'] }}%
-                    </span>
-                @elseif($stats['revenue_change'] < 0)
-                    <span class="dashboard__stat-change dashboard__stat-change--down">
-                        <i class="fas fa-arrow-down"></i> {{ $stats['revenue_change'] }}%
-                    </span>
-                @else
-                    <span class="dashboard__stat-change" style="color: var(--muted); background: var(--paper);">
-                        <i class="fas fa-minus"></i> 0%
-                    </span>
-                @endif
-            </div>
-        </div>
-
-        {{-- Pending Orders --}}
-        <div class="dashboard__stat-card dashboard__stat-card--pending">
-            <div class="dashboard__stat-icon">
-                <i class="fas fa-clock"></i>
-            </div>
-            <div class="dashboard__stat-content">
-                <span class="dashboard__stat-number">{{ $stats['pending_orders'] }}</span>
-                <span class="dashboard__stat-label">Pending Orders</span>
-                <span class="dashboard__stat-sub">
-                    {{ $stats['pending_percentage'] }}% of total orders
-                </span>
-                @if($stats['pending_change'] > 0)
-                    <span class="dashboard__stat-change dashboard__stat-change--up" style="color: #e8a838; background: rgba(232, 168, 56, 0.08);">
-                        <i class="fas fa-arrow-up"></i> +{{ $stats['pending_change'] }}%
-                    </span>
-                @elseif($stats['pending_change'] < 0)
-                    <span class="dashboard__stat-change dashboard__stat-change--down">
-                        <i class="fas fa-arrow-down"></i> {{ $stats['pending_change'] }}%
-                    </span>
-                @else
-                    <span class="dashboard__stat-change" style="color: var(--muted); background: var(--paper);">
-                        <i class="fas fa-minus"></i> 0%
-                    </span>
-                @endif
-            </div>
-        </div>
-
-        {{-- Total Registrations --}}
-        <div class="dashboard__stat-card dashboard__stat-card--registrations">
-            <div class="dashboard__stat-icon">
-                <i class="fas fa-users"></i>
-            </div>
-            <div class="dashboard__stat-content">
-                <span class="dashboard__stat-number">{{ $stats['total_registrations'] }}</span>
-                <span class="dashboard__stat-label">Event Registrations</span>
-                @if($stats['registrations_change'] > 0)
-                    <span class="dashboard__stat-change dashboard__stat-change--up">
-                        <i class="fas fa-arrow-up"></i> +{{ $stats['registrations_change'] }}%
-                    </span>
-                @elseif($stats['registrations_change'] < 0)
-                    <span class="dashboard__stat-change dashboard__stat-change--down">
-                        <i class="fas fa-arrow-down"></i> {{ $stats['registrations_change'] }}%
-                    </span>
-                @else
-                    <span class="dashboard__stat-change" style="color: var(--muted); background: var(--paper);">
-                        <i class="fas fa-minus"></i> 0%
-                    </span>
-                @endif
-            </div>
-        </div>
-    </div>
-
     {{-- ─── CHARTS ROW ─── --}}
     <div class="dashboard__charts-row dashboard__charts-row--three">
         {{-- REVENUE CHART --}}
@@ -407,6 +318,95 @@
                         @endforelse
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ─── STATS CARDS ─── --}}
+    <div class="dashboard__stats-grid">
+        {{-- Total Orders --}}
+        <div class="dashboard__stat-card dashboard__stat-card--orders">
+            <div class="dashboard__stat-icon">
+                <i class="fas fa-shopping-cart"></i>
+            </div>
+            <div class="dashboard__stat-content">
+                <span class="dashboard__stat-number">{{ $stats['total_orders'] }}</span>
+                <span class="dashboard__stat-label">Total Orders</span>
+            </div>
+        </div>
+
+        {{-- Total Revenue --}}
+        <div class="dashboard__stat-card dashboard__stat-card--revenue">
+            <div class="dashboard__stat-icon">
+                <i class="fas fa-credit-card"></i>
+            </div>
+            <div class="dashboard__stat-content">
+                <span class="dashboard__stat-number">R{{ number_format($stats['total_revenue'], 0) }}</span>
+                <span class="dashboard__stat-label">Total Revenue</span>
+                @if($stats['revenue_change'] > 0)
+                    <span class="dashboard__stat-change dashboard__stat-change--up">
+                        <i class="fas fa-arrow-up"></i> +{{ $stats['revenue_change'] }}%
+                    </span>
+                @elseif($stats['revenue_change'] < 0)
+                    <span class="dashboard__stat-change dashboard__stat-change--down">
+                        <i class="fas fa-arrow-down"></i> {{ $stats['revenue_change'] }}%
+                    </span>
+                @else
+                    <span class="dashboard__stat-change" style="color: var(--muted); background: var(--paper);">
+                        <i class="fas fa-minus"></i> 0%
+                    </span>
+                @endif
+            </div>
+        </div>
+
+        {{-- Pending Orders --}}
+        <div class="dashboard__stat-card dashboard__stat-card--pending">
+            <div class="dashboard__stat-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="dashboard__stat-content">
+                <span class="dashboard__stat-number">{{ $stats['pending_orders'] }}</span>
+                <span class="dashboard__stat-label">Pending Orders</span>
+                <span class="dashboard__stat-sub">
+                    {{ $stats['pending_percentage'] }}% of total orders
+                </span>
+                @if($stats['pending_change'] > 0)
+                    <span class="dashboard__stat-change dashboard__stat-change--up" style="color: #e8a838; background: rgba(232, 168, 56, 0.08);">
+                        <i class="fas fa-arrow-up"></i> +{{ $stats['pending_change'] }}%
+                    </span>
+                @elseif($stats['pending_change'] < 0)
+                    <span class="dashboard__stat-change dashboard__stat-change--down">
+                        <i class="fas fa-arrow-down"></i> {{ $stats['pending_change'] }}%
+                    </span>
+                @else
+                    <span class="dashboard__stat-change" style="color: var(--muted); background: var(--paper);">
+                        <i class="fas fa-minus"></i> 0%
+                    </span>
+                @endif
+            </div>
+        </div>
+
+        {{-- Total Registrations --}}
+        <div class="dashboard__stat-card dashboard__stat-card--registrations">
+            <div class="dashboard__stat-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="dashboard__stat-content">
+                <span class="dashboard__stat-number">{{ $stats['total_registrations'] }}</span>
+                <span class="dashboard__stat-label">Event Registrations</span>
+                @if($stats['registrations_change'] > 0)
+                    <span class="dashboard__stat-change dashboard__stat-change--up">
+                        <i class="fas fa-arrow-up"></i> +{{ $stats['registrations_change'] }}%
+                    </span>
+                @elseif($stats['registrations_change'] < 0)
+                    <span class="dashboard__stat-change dashboard__stat-change--down">
+                        <i class="fas fa-arrow-down"></i> {{ $stats['registrations_change'] }}%
+                    </span>
+                @else
+                    <span class="dashboard__stat-change" style="color: var(--muted); background: var(--paper);">
+                        <i class="fas fa-minus"></i> 0%
+                    </span>
+                @endif
             </div>
         </div>
     </div>
