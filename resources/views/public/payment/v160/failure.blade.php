@@ -34,14 +34,19 @@
                 @endif
                 <div class="payment__actions">
                     @if($order && ($canRetry ?? false))
+                        <form method="POST" action="{{ route('cart.restore', ['order' => $order->order_number]) }}">
+                            @csrf
+                            <button type="submit" class="page__btn page__btn--primary">
+                                <i class="fa-solid fa-cart-plus" aria-hidden="true"></i> Edit cart / Add more books
+                            </button>
+                        </form>
                         <form method="POST" action="{{ route('payment.retry', ['order' => $order->order_number]) }}">
                             @csrf
                             <button type="submit" class="page__btn page__btn--primary">
                                 <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Retry payment for this order
                             </button>
                         </form>
-                        <p class="payment__foot">Uses your existing order and all its items. No second order is created.
-                            Check with your bank first if you think you were charged.</p>
+                        <p class="payment__foot">Retry uses the original order unchanged. Editing your cart lets you add books and creates a separate order at checkout. Check with your bank first if you think you were charged.</p>
                     @endif
                     <a href="{{ route('books.index') }}" class="page__btn page__btn--ghost"><i class="fa-solid fa-book" aria-hidden="true"></i> Return to Books</a>
                     <a href="{{ route('contact') }}" class="page__btn page__btn--ghost"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Need Help?</a>

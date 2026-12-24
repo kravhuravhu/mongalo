@@ -642,7 +642,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    fetchCart();
+    fetchCart().then(function(result) {
+        if (result && result.success && new URLSearchParams(window.location.search).get('cart') === 'open') {
+            openModal(cartModal);
+        }
+    });
 
     // ─── OPEN FROM ?open=SLUG (OLD DETAIL PAGE LINKS) ───
     const openSlug = new URLSearchParams(window.location.search).get('open');

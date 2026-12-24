@@ -142,7 +142,7 @@ class CartController extends Controller
 
     public function clear()
     {
-        session()->forget('book_cart');
+        session()->forget(['book_cart', 'book_cart_prefill']);
 
         return response()->json([
             'success' => true,
@@ -150,9 +150,81 @@ class CartController extends Controller
         ]);
     }
 
+    /** Restore items into this browser's editable cart without altering the pending order. */
+    public function restore(Request $request, string $orderNumber)
+    {
+        $bound = $request->session()->get('payment_recovery_order_number');
+        abort_unless(is_string($bound) && hash_equals($bound, $orderNumber), 403);
+
+        $order = Order::with('items')->where('order_number', $orderNumber)->firstOrFail();
+        if ($order->payment_status === 'paid') {
+            return redirect()->route('payment.success', ['order' => $orderNumber]);
+        }
+        if ($order->payment_status !== 'pending' || $order->payment_method !== 'payfast') {
+            return redirect()->route('payment.failure')
+                ->with('warning', 'This order is not available for cart recovery. Contact support.');
+        }
+
+        $cart = $request->session()->get('book_cart', []);
+        $cart = is_array($cart) ? $cart : [];
+        foreach ($order->items as $item) {
+            $id = (int) $item->book_id;
+            $edition = $item->edition;
+            if ($id < 1 || !in_array($edition, ['digital', 'hardcopy'], true)) {
+                continue;
+            }
+            $key = $id . ':' . $edition;
+            // Preserve any edits already made in this browser; never double quantities.
+            if (!isset($cart[$key])) {
+                $cart[$key] = [
+                    'key' => $key,
+                    'book_id' => $id,
+                    'edition' => $edition,
+                    'quantity' => $edition === 'digital' ? 1 : max(1, min(20, (int) $item->quantity)),
+                ];
+            }
+        }
+
+        $request->session()->put('book_cart', $cart);
+        $request->session()->put('book_cart_prefill', [
+            'name' => $order->buyer_name,
+            'email' => $order->buyer_email,
+            'phone' => $order->buyer_phone,
+            'collection_location' => $order->collection_location,
+            'delivery_notes' => $order->delivery_notes,
+            'delivery_region' => $order->delivery_region,
+            'delivery_address_1' => $order->delivery_address_1,
+            'delivery_address_2' => $order->delivery_address_2,
+            'delivery_suburb' => $order->delivery_suburb,
+            'delivery_city' => $order->delivery_city,
+            'delivery_province' => $order->delivery_province,
+            'delivery_postal_code' => $order->delivery_postal_code,
+            'delivery_country' => $order->delivery_country,
+        ]);
+
+        // The normal cart builder re-checks book availability, quantities, and live prices.
+        $restored = $this->buildCartPayload();
+        if ($restored['items'] === []) {
+            return redirect()->route('books.index')
+                ->with('warning', 'These books are no longer available. Please choose from the catalogue.');
+        }
+        return redirect()->route('books.index', ['cart' => 'open'])
+            ->with('warning', 'Your cart is ready to edit. Any new checkout creates a new order. Check that the earlier payment did not go through.');
+    }
+
     public function checkout(Request $request)
     {
         $cart = $this->buildCartPayload();
+        $recovery = session('payment_recovery_order_number');
+        if (is_string($recovery) && $recovery !== '') {
+            $oldOrder = Order::where('order_number', $recovery)->first();
+            if ($oldOrder && $oldOrder->payment_status === 'paid') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Your previous payment completed. Check your order before paying again.',
+                ], 409);
+            }
+        }
         if (empty($cart['items'])) {
             return response()->json([
                 'success' => false,
@@ -311,9 +383,8 @@ class CartController extends Controller
             return $order->load('items.book', 'book');
         });
 
-        session()->forget('book_cart');
-
         if ($isFreeOnly) {
+            session()->forget(['book_cart', 'book_cart_prefill']);
             try {
                 if ($cart['needs_collection_location']) {
                     Mail::to($order->buyer_email)->send(new FreeResourceRequestConfirmation($order));
@@ -337,7 +408,16 @@ class CartController extends Controller
             ]);
         }
 
-        // Paid or mixed cart -> redirect to the existing Payfast checkout.
+        // Retain the editable cart while the gateway result is unresolved.
+        // Clear it only after payment succeeds, and only if it was not edited.
+        session()->put('payment_cart_snapshot', session('book_cart', []));
+        session()->put('payment_cart_snapshot_order', $order->order_number);
+        session()->put('book_cart_prefill', $request->only([
+            'name', 'email', 'phone', 'collection_location', 'delivery_notes',
+            'delivery_region', 'delivery_address_1', 'delivery_address_2',
+            'delivery_suburb', 'delivery_city', 'delivery_province',
+            'delivery_postal_code', 'delivery_country',
+        ]));
         session()->forget('payment_recovery_order_number');
         session()->put('payment_order_number', $order->order_number);
         session()->put('payment_status', 'pending');

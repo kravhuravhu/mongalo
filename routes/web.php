@@ -93,6 +93,7 @@ Route::prefix('cart')->name('cart.')->group(function () {
     Route::post('/update', [CartController::class, 'update'])->name('update');
     Route::post('/remove', [CartController::class, 'remove'])->name('remove');
     Route::post('/clear', [CartController::class, 'clear'])->name('clear');
+    Route::post('/restore/{order}', [CartController::class, 'restore'])->name('restore');
     Route::post('/checkout', [CartController::class, 'checkout'])
         ->name('checkout')
         ->middleware('rate.limit:payment');

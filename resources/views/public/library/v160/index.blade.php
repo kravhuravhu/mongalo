@@ -439,6 +439,9 @@
             <div class="library__modal-panel library__modal-panel--cart" role="dialog" aria-modal="true" aria-labelledby="libraryCartHeading" tabindex="-1">
                 <div class="library__cart-items-pane">
                     <h3 class="library__cart-heading" id="libraryCartHeading">Your Book Cart</h3>
+                    @if(session('payment_recovery_order_number'))
+                        <p class="library__modal-sub">A previous payment is still unconfirmed. Edit your books here, but check whether you were charged before starting another checkout. A changed cart creates a separate order.</p>
+                    @endif
                     <div class="library__cart-list" id="libraryCartList"></div>
                     <p class="library__cart-empty" id="libraryCartEmpty">Your cart is empty. Add paid books or free resources to request them together.</p>
                 </div>
@@ -448,17 +451,18 @@
                     <p class="library__modal-sub" id="cartCheckoutSub">Add your details below to complete your order.</p>
                     <form id="cartCheckoutForm" class="library__form" method="POST" action="{{ route('cart.checkout') }}">
                         @csrf
+                        @php($cartPrefill = session('book_cart_prefill', []))
                         <div class="library__field">
                             <label for="cart_name">Full Name</label>
-                            <input type="text" name="name" id="cart_name" placeholder="Your full name" required>
+                            <input type="text" name="name" id="cart_name" value="{{ $cartPrefill['name'] ?? '' }}" placeholder="Your full name" required>
                         </div>
                         <div class="library__field">
                             <label for="cart_email">Email Address</label>
-                            <input type="email" name="email" id="cart_email" placeholder="your@email.com" required>
+                            <input type="email" name="email" id="cart_email" value="{{ $cartPrefill['email'] ?? '' }}" placeholder="your@email.com" required>
                         </div>
                         <div class="library__field">
                             <label for="cart_phone">Phone Number</label>
-                            <input type="tel" name="phone" id="cart_phone" placeholder="+27 71 000 0000" required>
+                            <input type="tel" name="phone" id="cart_phone" value="{{ $cartPrefill['phone'] ?? '' }}" placeholder="+27 71 000 0000" required>
                         </div>
 
                         {{-- ─── FREE HARD COPY COLLECTION LOCATION ─── --}}
@@ -466,11 +470,11 @@
                             <p class="library__hardcopy-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Free Hard Copy Collection</p>
                             <div class="library__field">
                                 <label for="cart_collection_location">Your Area / Preferred Collection Location</label>
-                                <input type="text" name="collection_location" id="cart_collection_location" placeholder="e.g. Sandton, Pretoria, Polokwane">
+                                <input type="text" name="collection_location" id="cart_collection_location" value="{{ $cartPrefill['collection_location'] ?? '' }}" placeholder="e.g. Sandton, Pretoria, Polokwane">
                             </div>
                             <div class="library__field">
                                 <label for="cart_collection_notes">Notes (optional)</label>
-                                <input type="text" name="delivery_notes" id="cart_collection_notes" placeholder="Any notes for collection" data-required="false">
+                                <input type="text" name="delivery_notes" id="cart_collection_notes" value="{{ $cartPrefill['delivery_notes'] ?? '' }}" placeholder="Any notes for collection" data-required="false">
                             </div>
                         </div>
 
@@ -481,43 +485,43 @@
                                 <label for="cart_delivery_region">Delivery Region</label>
                                 <select name="delivery_region" id="cart_delivery_region">
                                     @foreach($regions as $key => $region)
-                                        <option value="{{ $key }}" data-fee="{{ $region['fee'] }}" data-days="{{ $region['days'] }}">{{ $region['label'] }}</option>
+                                        <option value="{{ $key }}" data-fee="{{ $region['fee'] }}" data-days="{{ $region['days'] }}" @selected(($cartPrefill['delivery_region'] ?? '') === $key)>{{ $region['label'] }}</option>
                                     @endforeach
                                 </select>
                             </div>
                             <div class="library__row">
                                 <div class="library__field">
                                     <label for="cart_delivery_address_1">Street Address</label>
-                                    <input type="text" name="delivery_address_1" id="cart_delivery_address_1" placeholder="123 Main Road">
+                                    <input type="text" name="delivery_address_1" id="cart_delivery_address_1" value="{{ $cartPrefill['delivery_address_1'] ?? '' }}" placeholder="123 Main Road">
                                 </div>
                                 <div class="library__field">
                                     <label for="cart_delivery_address_2">Unit / Complex (optional)</label>
-                                    <input type="text" name="delivery_address_2" id="cart_delivery_address_2" placeholder="Unit 4" data-required="false">
+                                    <input type="text" name="delivery_address_2" id="cart_delivery_address_2" value="{{ $cartPrefill['delivery_address_2'] ?? '' }}" placeholder="Unit 4" data-required="false">
                                 </div>
                             </div>
                             <div class="library__row">
                                 <div class="library__field">
                                     <label for="cart_delivery_suburb">Suburb</label>
-                                    <input type="text" name="delivery_suburb" id="cart_delivery_suburb" placeholder="Suburb" data-required="false">
+                                    <input type="text" name="delivery_suburb" id="cart_delivery_suburb" value="{{ $cartPrefill['delivery_suburb'] ?? '' }}" placeholder="Suburb" data-required="false">
                                 </div>
                                 <div class="library__field">
                                     <label for="cart_delivery_city">City</label>
-                                    <input type="text" name="delivery_city" id="cart_delivery_city" placeholder="City">
+                                    <input type="text" name="delivery_city" id="cart_delivery_city" value="{{ $cartPrefill['delivery_city'] ?? '' }}" placeholder="City">
                                 </div>
                             </div>
                             <div class="library__row">
                                 <div class="library__field">
                                     <label for="cart_delivery_province">Province / Region</label>
-                                    <input type="text" name="delivery_province" id="cart_delivery_province" placeholder="Province">
+                                    <input type="text" name="delivery_province" id="cart_delivery_province" value="{{ $cartPrefill['delivery_province'] ?? '' }}" placeholder="Province">
                                 </div>
                                 <div class="library__field">
                                     <label for="cart_delivery_postal_code">Postal Code</label>
-                                    <input type="text" name="delivery_postal_code" id="cart_delivery_postal_code" placeholder="0000">
+                                    <input type="text" name="delivery_postal_code" id="cart_delivery_postal_code" value="{{ $cartPrefill['delivery_postal_code'] ?? '' }}" placeholder="0000">
                                 </div>
                             </div>
                             <div class="library__field">
                                 <label for="cart_delivery_country">Country</label>
-                                <input type="text" name="delivery_country" id="cart_delivery_country" value="South Africa">
+                                <input type="text" name="delivery_country" id="cart_delivery_country" value="{{ $cartPrefill['delivery_country'] ?? 'South Africa' }}">
                             </div>
                         </div>
 
