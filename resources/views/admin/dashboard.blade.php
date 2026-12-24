@@ -6,8 +6,15 @@
 
 @section('content')
 
+@push('styles')
+@livewireStyles
+@endpush
+@push('scripts')
+@livewireScripts
+@endpush
+
 <div class="dashboard">
-    @include('admin.operations.cards')
+    @livewire('admin.operations-pulse')
 
     {{-- ─── STATS CARDS ─── --}}
     <div class="dashboard__stats-grid">
