@@ -4,7 +4,7 @@ namespace Tests\Unit;
 
 use App\Models\Event;
 use Carbon\Carbon;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class RecurringEventUpcomingDateTest extends TestCase
 {
