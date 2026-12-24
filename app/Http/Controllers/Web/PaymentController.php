@@ -297,25 +297,56 @@ class PaymentController extends Controller
     /* ─── PAYMENT CANCEL ─── */
     public function cancel(Request $request, string $gateway)
     {
-        Log::info('Payment cancelled', [
+        // Only the checkout recorded in this browser session may be recovered.
+        // The gateway callback alone is not proof of ownership or failed payment.
+        $sessionOrder = session('payment_order_number');
+        $providedOrder = $request->input('m_payment_id', $request->input('order_number'));
+        $matches = is_string($sessionOrder) && $sessionOrder !== ''
+            && ($providedOrder === null || (is_string($providedOrder)
+                && hash_equals($sessionOrder, $providedOrder)));
+        $order = $matches ? Order::where('order_number', $sessionOrder)->first() : null;
+
+        session()->forget(['payment_order_number', 'payment_status', 'payment_recovery_order_number']);
+        Log::info('Customer returned from cancelled checkout', [
             'gateway' => $gateway,
-            'data' => $request->all(),
+            'matched_session_order' => $order !== null,
         ]);
 
-        $orderNumber = $request->get('m_payment_id') 
-            ?? $request->get('order_number') 
-            ?? session('payment_order_number');
-
-        // ─── CLEAR SESSION ───
-        session()->forget(['payment_order_number', 'payment_status']);
-
-        if ($orderNumber) {
-            return redirect()->route('payment.failure', ['order' => $orderNumber])
-                ->with('warning', 'Payment was cancelled. You can try again when ready.');
+        if ($order && $order->payment_status === 'paid') {
+            return redirect()->route('payment.success', ['order' => $order->order_number]);
+        }
+        if ($order && $gateway === 'payfast' && $order->payment_method === 'payfast'
+            && $order->payment_status === 'pending') {
+            // Do not change payment_status on cancel: the webhook may still complete.
+            session()->put('payment_recovery_order_number', $order->order_number);
+            return redirect()->route('payment.failure', ['order' => $order->order_number])
+                ->with('warning', 'You cancelled the checkout. The payment remains unconfirmed.');
         }
 
         return redirect()->route('payment.failure')
-            ->with('warning', 'Payment was cancelled. You can try again when ready.');
+            ->with('warning', 'Checkout was cancelled. Contact support if money was deducted.');
+    }
+
+    /** Retry the same pending order. Never create a second order or modify Payfast. */
+    public function retry(Request $request, string $orderNumber)
+    {
+        $bound = session('payment_recovery_order_number');
+        abort_unless(is_string($bound) && hash_equals($bound, $orderNumber), 403);
+
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        if ($order->payment_status === 'paid') {
+            session()->forget('payment_recovery_order_number');
+            return redirect()->route('payment.success', ['order' => $orderNumber]);
+        }
+        if ($order->payment_status !== 'pending' || $order->payment_method !== 'payfast') {
+            session()->forget('payment_recovery_order_number');
+            return redirect()->route('payment.failure')
+                ->with('warning', 'This order is no longer available for retry. Contact support.');
+        }
+
+        session()->put('payment_order_number', $orderNumber);
+        session()->put('payment_status', 'pending');
+        return $this->checkout($request, 'payfast', $orderNumber);
     }
 
     /* ─── WEBHOOK (ITN) ─── */
@@ -400,16 +431,25 @@ class PaymentController extends Controller
     /* ─── PAYMENT FAILURE ─── */
     public function failure(Request $request, ?string $orderNumber = null)
     {
-        $order = null;
-        if ($orderNumber) {
-            $order = Order::where('order_number', $orderNumber)->first();
+        // An order reference in a URL must not expose another customer's data.
+        $bound = session('payment_recovery_order_number');
+        $sameSession = $orderNumber && is_string($bound) && hash_equals($bound, $orderNumber);
+        $order = $sameSession ? Order::with(['book', 'items'])->where('order_number', $orderNumber)->first() : null;
+
+        if ($order && $order->payment_status === 'paid') {
+            session()->forget('payment_recovery_order_number');
+            return redirect()->route('payment.success', ['order' => $order->order_number]);
         }
-        
-        // ─── CLEAR SESSION ───
+        $canRetry = $order && $order->payment_status === 'pending'
+            && $order->payment_method === 'payfast';
+        if ($order && !$canRetry) {
+            session()->forget('payment_recovery_order_number');
+        }
         session()->forget(['payment_order_number', 'payment_status']);
-        
+
         return view('public.payment.v160.failure', [
             'order' => $order,
+            'canRetry' => (bool) $canRetry,
             'message' => session('error') ?? session('warning') ?? 'Payment was not completed.',
         ]);
     }

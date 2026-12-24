@@ -263,6 +263,18 @@ class CartController extends Controller
             $fulfillmentStatus = 'none';
         }
 
+        // Verify gateway availability before writing an order or clearing the cart.
+        // Failed initialization must leave the customer's selections intact.
+        if (!$isFreeOnly) {
+            $gateway = $this->paymentService->getGateway('payfast');
+            if (!$gateway || !$gateway->isAvailable()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Payment gateway is currently unavailable. Your cart has been kept.',
+                ], 503);
+            }
+        }
+
         $order = DB::transaction(function () use ($request, $validatedPhone, $cart, $totalAmount, $shippingFee, $isFreeOnly, $orderType, $fulfillmentStatus, $addressData) {
             $firstItem = $cart['items'][0];
 
@@ -325,15 +337,8 @@ class CartController extends Controller
             ]);
         }
 
-        // Paid or mixed cart -> redirect to PayFast checkout
-        $gateway = $this->paymentService->getGateway('payfast');
-        if (!$gateway || !$gateway->isAvailable()) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Payment gateway is currently unavailable.',
-            ], 500);
-        }
-
+        // Paid or mixed cart -> redirect to the existing Payfast checkout.
+        session()->forget('payment_recovery_order_number');
         session()->put('payment_order_number', $order->order_number);
         session()->put('payment_status', 'pending');
 
