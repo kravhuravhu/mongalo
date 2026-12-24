@@ -18,6 +18,12 @@ class OrderController extends Controller
 {
     public function index(Request $request)
     {
+        // New page uses Livewire. Preserve the legacy AJAX response for callers
+        // that still depend on the existing JSON/table fragment contract.
+        if (!$request->ajax()) {
+            return view('admin.orders.livewire-index');
+        }
+
         $query = Order::query()->with(['book', 'items.book', 'collectionBatch']);
 
         /* ─── SEARCH ─── */
