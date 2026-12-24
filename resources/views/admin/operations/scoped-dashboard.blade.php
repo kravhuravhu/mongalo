@@ -8,7 +8,13 @@
         <h1><i class="fas fa-clipboard-list" aria-hidden="true"></i> Your work queues</h1>
         <p>These are the areas assigned to your administrative role. For other tasks, contact a super admin.</p>
     </header>
-    @include('admin.operations.cards')
+    @livewire('admin.operations-pulse')
 </div>
 @endsection
-@push('styles')<link rel="stylesheet" href="{{ secure_asset('css/admin/v160/operations.css') }}">@endpush
+@push('styles')
+@livewireStyles
+<link rel="stylesheet" href="{{ secure_asset('css/admin/v160/operations.css') }}">
+@endpush
+@push('scripts')
+@livewireScripts
+@endpush
