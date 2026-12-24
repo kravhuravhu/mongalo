@@ -451,7 +451,9 @@
                     <p class="library__modal-sub" id="cartCheckoutSub">Add your details below to complete your order.</p>
                     <form id="cartCheckoutForm" class="library__form" method="POST" action="{{ route('cart.checkout') }}">
                         @csrf
-                        @php($cartPrefill = session('book_cart_prefill', []))
+                        @php
+                            $cartPrefill = session('book_cart_prefill', []);
+                        @endphp
                         <div class="library__field">
                             <label for="cart_name">Full Name</label>
                             <input type="text" name="name" id="cart_name" value="{{ $cartPrefill['name'] ?? '' }}" placeholder="Your full name" required>
