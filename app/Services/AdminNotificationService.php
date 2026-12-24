@@ -11,7 +11,6 @@ use App\Models\ContactMessage;
 use App\Models\InviteRequest;
 use App\Models\Order;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 use App\Mail\AdminEventRegistration;
 use App\Models\Event;
@@ -32,16 +31,17 @@ class AdminNotificationService
     public function notifyNewOrder(Order $order): void
     {
         try {
-            Mail::to($this->adminEmail)->send(new AdminOrderNotification($order));
+            app(NotificationAttemptTracker::class)->send(
+                $this->adminEmail, new AdminOrderNotification($order), 'admin_order', 'order', $order->id
+            );
             
             Log::info('Admin notified of new order', [
                 'order_number' => $order->order_number,
-                'admin_email' => $this->adminEmail,
             ]);
         } catch (Throwable $e) {
             Log::error('Failed to send admin order notification', [
                 'order_number' => $order->order_number,
-                'error' => $e->getMessage(),
+                'failure_class' => class_basename($e),
             ]);
         }
     }
@@ -50,16 +50,17 @@ class AdminNotificationService
     public function notifyNewBaptism(BaptismRequest $baptism): void
     {
         try {
-            Mail::to($this->adminEmail)->send(new AdminBaptismNotification($baptism));
+            app(NotificationAttemptTracker::class)->send(
+                $this->adminEmail, new AdminBaptismNotification($baptism), 'admin_baptism', 'baptism_request', $baptism->id
+            );
             
             Log::info('Admin notified of new baptism request', [
                 'baptism_id' => $baptism->id,
-                'admin_email' => $this->adminEmail,
             ]);
         } catch (Throwable $e) {
             Log::error('Failed to send admin baptism notification', [
                 'baptism_id' => $baptism->id,
-                'error' => $e->getMessage(),
+                'failure_class' => class_basename($e),
             ]);
         }
     }
@@ -76,13 +77,13 @@ class AdminNotificationService
                 );
             }
 
-            Mail::to($adminEmail)->send(
-                new AdminContactNotification($contactMessage)
+            app(NotificationAttemptTracker::class)->send(
+                $adminEmail, new AdminContactNotification($contactMessage), 'admin_contact', 'contact_message', $contactMessage->id
             );
         } catch (\Throwable $e) {
             Log::error('Failed to send admin contact notification', [
                 'message_id' => $contactMessage->id,
-                'error' => $e->getMessage(),
+                'failure_class' => class_basename($e),
             ]);
         }
     }
@@ -91,16 +92,17 @@ class AdminNotificationService
     public function notifyNewInvite(InviteRequest $invite): void
     {
         try {
-            Mail::to($this->adminEmail)->send(new AdminInviteNotification($invite));
+            app(NotificationAttemptTracker::class)->send(
+                $this->adminEmail, new AdminInviteNotification($invite), 'admin_invite', 'invite_request', $invite->id
+            );
             
             Log::info('Admin notified of new invite request', [
                 'invite_id' => $invite->id,
-                'admin_email' => $this->adminEmail,
             ]);
         } catch (Throwable $e) {
             Log::error('Failed to send admin invite notification', [
                 'invite_id' => $invite->id,
-                'error' => $e->getMessage(),
+                'failure_class' => class_basename($e),
             ]);
         }
     }
@@ -111,20 +113,20 @@ class AdminNotificationService
         Event $event
     ): void {
         try {
-            Mail::to($this->adminEmail)->send(
-                new AdminEventRegistration($registration, $event)
+            app(NotificationAttemptTracker::class)->send(
+                $this->adminEmail, new AdminEventRegistration($registration, $event),
+                'admin_event_registration', 'event_registration', $registration->id
             );
 
             Log::info('Admin notified of new event registration', [
                 'registration_id' => $registration->registration_id,
                 'event_id' => $event->id,
-                'admin_email' => $this->adminEmail,
             ]);
         } catch (Throwable $e) {
             Log::error('Failed to send admin event registration notification', [
                 'registration_id' => $registration->registration_id,
                 'event_id' => $event->id,
-                'error' => $e->getMessage(),
+                'failure_class' => class_basename($e),
             ]);
         }
     }

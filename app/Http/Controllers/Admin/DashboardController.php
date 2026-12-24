@@ -10,6 +10,8 @@ use App\Models\ContactMessage;
 use App\Models\InviteRequest;
 use App\Models\EventRegistration;
 use App\Models\Order;
+use App\Models\Admin;
+use App\Services\AdminOperationsOverview;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -17,6 +19,13 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        $currentAdmin = Admin::findOrFail(session('admin_id'));
+        $overview = app(AdminOperationsOverview::class);
+        $operationCards = $overview->cards($currentAdmin);
+        if (!$overview->isFullAdmin($currentAdmin)) {
+            return view('admin.operations.scoped-dashboard', compact('operationCards'));
+        }
+
         // ─── STATS CARDS ───
         $totalOrders = Order::count();
         $paidOrders = Order::where('payment_status', 'paid')->count();
@@ -131,6 +140,7 @@ class DashboardController extends Controller
         $recentMessages = ContactMessage::orderBy('created_at', 'desc')->limit(3)->get();
 
         return view('admin.dashboard', compact(
+            'operationCards',
             'stats',
             'revenueLabels',
             'revenueData',

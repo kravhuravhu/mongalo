@@ -125,8 +125,11 @@ class CustomerSelfServiceController extends Controller
         $message = 'Your booking date has been updated. A revised confirmation was emailed.';
         try {
             // Reuse the existing branded confirmation email.
-            Mail::to($result['registration']->email)
-                ->send(new EventRegistrationConfirmation($result['registration'], $mailEvent));
+            app(\App\Services\NotificationAttemptTracker::class)->send(
+                $result['registration']->email,
+                new EventRegistrationConfirmation($result['registration'], $mailEvent),
+                'booking_rescheduled', 'event_registration', $registration->id
+            );
         } catch (\Throwable) {
             Log::warning('Booking reschedule email failed', ['registration_id' => $registration->id]);
             $message = 'Your booking date was updated, but email delivery failed. Save your booking reference.';
@@ -148,7 +151,10 @@ class CustomerSelfServiceController extends Controller
     private function sendAccessEmail(string $kind, string $address, string $name, string $reference, string $url): void
     {
         try {
-            Mail::to($address)->send(new CustomerAccessLink($kind, $name, $reference, $url));
+            app(\App\Services\NotificationAttemptTracker::class)->send(
+                $address, new CustomerAccessLink($kind, $name, $reference, $url),
+                $kind === 'order' ? 'customer_order_link' : 'customer_booking_link'
+            );
         } catch (\Throwable) {
             // Do not leak account existence or mail infrastructure details.
             Log::warning('Customer access email unavailable', ['type' => $kind]);
@@ -158,7 +164,10 @@ class CustomerSelfServiceController extends Controller
     private function sendCancellationEmail(EventRegistration $booking, Event $event): void
     {
         try {
-            Mail::to($booking->email)->send(new CustomerBookingCancelled($booking, $event));
+            app(\App\Services\NotificationAttemptTracker::class)->send(
+                $booking->email, new CustomerBookingCancelled($booking, $event),
+                'booking_cancelled', 'event_registration', $booking->id
+            );
         } catch (\Throwable) {
             Log::warning('Booking cancellation email failed', ['registration_id' => $booking->id]);
         }

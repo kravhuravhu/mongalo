@@ -16,6 +16,7 @@ use App\Mail\AdminEventRegistration;
 use App\Services\AdminNotificationService;
 use App\Services\PhoneService;
 use App\Services\EventBookingService;
+use App\Services\NotificationAttemptTracker;
 
 class EventController extends Controller
 {
@@ -105,7 +106,10 @@ class EventController extends Controller
         // The existing branded emails remain the only templates used.
         $confirmationEmailAccepted = false;
         try {
-            Mail::to($registration->email)->send(new EventRegistrationConfirmation($registration, $mailEvent));
+            app(NotificationAttemptTracker::class)->send(
+                $registration->email, new EventRegistrationConfirmation($registration, $mailEvent),
+                'event_confirmation', 'event_registration', $registration->id
+            );
             $confirmationEmailAccepted = true;
         } catch (\Throwable) {
             Log::warning('Event confirmation email delivery failed', [

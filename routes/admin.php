@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\AdminSecurityController;
 use App\Http\Controllers\Admin\AdminAccountController;
+use App\Http\Controllers\Admin\NotificationMonitorController;
 
 // Admin routes | dev & prod
 $adminRoutes = function () {
@@ -34,6 +35,7 @@ $adminRoutes = function () {
     // ─── PROTECTED ROUTES ───
     Route::middleware(['admin.auth'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
+        Route::get('/notifications', [NotificationMonitorController::class, 'index'])->name('admin.notifications.index');
 
         // Account security is available to every signed-in administrator.
         Route::get('/security', [AdminSecurityController::class, 'index'])->name('admin.security.index');

@@ -7,6 +7,7 @@
 @section('content')
 
 <div class="dashboard">
+    @include('admin.operations.cards')
 
     {{-- ─── STATS CARDS ─── --}}
     <div class="dashboard__stats-grid">
@@ -648,6 +649,7 @@
 
 @push('styles')
 <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/dashboard.css') }}">
+<link rel="stylesheet" href="{{ secure_asset('css/admin/v160/operations.css') }}">
 @endpush
 
 @endsection
