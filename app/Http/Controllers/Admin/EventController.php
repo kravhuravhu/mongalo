@@ -227,7 +227,10 @@ class EventController extends Controller
         $event = $registration->event;
 
         try {
-            Mail::to($registration->email)->send(new EventRegistrationConfirmation($registration, $event));
+            app(\App\Services\NotificationAttemptTracker::class)->send(
+                $registration->email, new EventRegistrationConfirmation($registration, $event),
+                'event_confirmation_resend', 'event_registration', $registration->id
+            );
             Log::info('Confirmation email resent by admin', [
                 'registration_id' => $registration->registration_id,
                 'admin_id' => session('admin_id'),

@@ -115,6 +115,13 @@
             </a>
         @endif
 
+        @if($currentAdmin && in_array($currentAdmin->role, ['admin', 'super_admin'], true))
+            <a href="{{ route('admin.notifications.index') }}" class="nav-item {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}">
+                <i class="fas fa-envelope-open-text"></i>
+                <span>Notification Attempts</span>
+            </a>
+        @endif
+
         {{-- ─── EXPORTS (Collapsible) ─── --}}
         <div class="nav-item nav-item--toggle" id="exportsToggle">
             <i class="fas fa-file-export"></i>

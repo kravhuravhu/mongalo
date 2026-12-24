@@ -189,11 +189,13 @@ class OrderController extends Controller
 
         // ─── EMAIL THE BUYER (non-blocking) ───
         try {
-            Mail::to($order->buyer_email)->send(new OrderShipped($order));
+            app(\App\Services\NotificationAttemptTracker::class)->send(
+                $order->buyer_email, new OrderShipped($order), 'order_shipped', 'order', $order->id
+            );
         } catch (\Throwable $e) {
             \Log::error('Failed to send OrderShipped email', [
                 'order_number' => $order->order_number,
-                'error'        => $e->getMessage(),
+                'failure_class' => class_basename($e),
             ]);
         }
 
@@ -320,7 +322,10 @@ class OrderController extends Controller
         $sent = 0;
         foreach ($orders as $order) {
             try {
-                Mail::to($order->buyer_email)->send(new FreeResourceBatchCollection($order, $batch));
+                app(\App\Services\NotificationAttemptTracker::class)->send(
+                    $order->buyer_email, new FreeResourceBatchCollection($order, $batch),
+                    'collection_ready', 'order', $order->id
+                );
                 $order->update(['batch_notified_at' => now()]);
                 $sent++;
             } catch (\Throwable $e) {
