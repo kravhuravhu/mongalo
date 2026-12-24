@@ -31,12 +31,14 @@ class RateLimitMiddleware
         if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
             $retryAfter = RateLimiter::availableIn($key);
 
-            // ─── LOG RATE LIMIT HIT ───
+            // Do not log full URLs: reset links can contain bearer tokens.
             Log::warning('Rate limit exceeded', [
                 'type' => $type,
-                'ip' => $request->ip(),
-                'url' => $request->fullUrl(),
-                'user_agent' => $request->userAgent(),
+                'route' => $request->route()?->getName(),
+                'ip_fingerprint' => substr(hash_hmac(
+                    'sha256', (string) $request->ip(),
+                    (string) config('app.key').'|'.now()->toDateString()
+                ), 0, 16),
                 'retry_after' => $retryAfter,
             ]);
 
@@ -96,7 +98,15 @@ class RateLimitMiddleware
             return 'rate_limit_' . $type . '_' . md5($email . '_' . $ip);
         }
 
-        // ─── FOR AUTHENTICATED USERS, USE USER ID ───
+        // Admin authentication uses a custom session, not Laravel's default guard.
+        // Scope protected/admin-MFA attempts to the account, not a shared NAT address.
+        if ($request->hasSession()) {
+            $adminId = $request->session()->get('admin_id')
+                ?: $request->session()->get('admin_mfa_pending_id');
+            if ($adminId) {
+                return 'rate_limit_' . $type . '_admin_' . $adminId;
+            }
+        }
         if (auth()->check()) {
             return 'rate_limit_' . $type . '_' . auth()->id();
         }

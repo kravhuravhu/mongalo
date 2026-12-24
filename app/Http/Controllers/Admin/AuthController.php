@@ -3,10 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AdminPasswordReset;
 use App\Models\Admin;
+use App\Services\AdminSecurityMailer;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
@@ -115,53 +122,43 @@ class AuthController extends Controller
     /**
      * Send password reset link
      */
-    public function forgotPassword(Request $request)
+    public function forgotPassword(Request $request, AdminSecurityMailer $mailer)
     {
-        $request->validate([
-            'email' => 'required|email|exists:admins,email',
-        ]);
+        $request->validate(['email' => ['required', 'email', 'max:255']]);
 
-        $admin = Admin::where('email', $request->email)->first();
-        
-        // ─── GENERATE RESET TOKEN ───
-        $token = \Illuminate\Support\Str::random(64);
-        
-        // ─── STORE TOKEN IN DATABASE ───
-        \DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $request->email],
-            [
-                'token' => Hash::make($token),
-                'created_at' => now(),
-            ]
-        );
-
-        // ─── SEND RESET EMAIL ───
-        try {
-            \Mail::send('emails.admin.password-reset', [
-                'token' => $token,
-                'email' => $request->email,
-                'adminName' => $admin->name,
-            ], function($message) use ($request) {
-                $message->to($request->email)
-                        ->subject('Reset Your Admin Password - ' . env('PROJECT_NAME', 'The Collective'));
-            });
-
-            Log::info('Password reset link sent');
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Password reset link has been sent to your email.',
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Failed to send password reset email', [
-                'error' => $e->getMessage(),
-            ]);
-
-            return response()->json([
-                'success' => false,
-                'message' => 'Failed to send reset link. Please try again.',
-            ], 500);
+        // Do not disclose whether an administrator address exists or is disabled.
+        $reply = [
+            'success' => true,
+            'message' => 'If an active admin account matches this address, a password reset email will be sent.',
+        ];
+        $email = Str::lower(trim($request->string('email')->toString()));
+        $admin = Admin::query()->whereRaw('LOWER(email) = ?', [$email])->first();
+        if (!$admin || !$admin->is_active || !$mailer->available()) {
+            return response()->json($reply);
         }
+
+        // Limit mail volume per account, independently of the per-IP route limiter.
+        $key = 'admin_password_reset:'.hash('sha256', $email);
+        if (RateLimiter::tooManyAttempts($key, 1)) {
+            return response()->json($reply);
+        }
+        RateLimiter::hit($key, 60);
+
+        $token = Str::random(64);
+        try {
+            DB::table('password_reset_tokens')->updateOrInsert(
+                ['email' => $admin->email],
+                ['token' => Hash::make($token), 'created_at' => now()]
+            );
+            // Preserve the branded reset-email Blade view via this mailable.
+            Mail::to($admin->email)->send(new AdminPasswordReset($token, $admin->email, $admin->name));
+            Log::info('Admin password reset email submitted', ['admin_id' => $admin->id]);
+        } catch (\Throwable) {
+            // Never log a reset token, raw address or transport exception payload.
+            Log::warning('Admin password reset email failed', ['admin_id' => $admin->id]);
+        }
+
+        return response()->json($reply);
     }
 
     /**
@@ -181,70 +178,40 @@ class AuthController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'token' => 'required|string',
-            'email' => 'required|email|exists:admins,email',
+            'token' => ['required', 'string', 'max:128'],
+            'email' => ['required', 'email', 'max:255'],
             'password' => ['required', 'string', Password::min(12)->uncompromised(), 'confirmed'],
         ]);
 
-        // Retrieve stored reset token
-        $resetRecord = \Illuminate\Support\Facades\DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->first();
+        $email = Str::lower(trim($request->string('email')->toString()));
+        $token = $request->string('token')->toString();
+        $adminId = DB::transaction(static function () use ($email, $token, $request) {
+            $admin = Admin::query()->whereRaw('LOWER(email) = ?', [$email])->lockForUpdate()->first();
+            if (!$admin || !$admin->is_active) {
+                return null;
+            }
 
-        // Verify token exists
-        if (!$resetRecord) {
-            return back()->withErrors([
-                'email' => 'Invalid or expired password reset link.',
-            ]);
+            $row = DB::table('password_reset_tokens')
+                ->where('email', $admin->email)->lockForUpdate()->first();
+            if (!$row || !$row->created_at
+                || Carbon::parse($row->created_at)->lt(now()->subMinutes(60))
+                || !Hash::check($token, $row->token)) {
+                return null;
+            }
+
+            // Update and consume the token atomically. Concurrent use is rejected.
+            $admin->password = Hash::make($request->input('password'));
+            $admin->save();
+            DB::table('password_reset_tokens')->where('email', $admin->email)->delete();
+            return $admin->id;
+        }, 3);
+
+        if (!$adminId) {
+            return back()->withErrors(['email' => 'Invalid or expired password reset link.']);
         }
 
-        // Check token expiration (60 minutes)
-        if (
-            !$resetRecord->created_at ||
-            \Illuminate\Support\Carbon::parse($resetRecord->created_at)
-                ->lt(now()->subMinutes(60))
-        ) {
-            \Illuminate\Support\Facades\DB::table('password_reset_tokens')
-                ->where('email', $request->email)
-                ->delete();
-
-            return back()->withErrors([
-                'email' => 'Your password reset link has expired. Please request a new one.',
-            ]);
-        }
-
-        // Verify the original token against its stored hash
-        if (!Hash::check($request->token, $resetRecord->token)) {
-            return back()->withErrors([
-                'email' => 'Invalid or expired password reset link.',
-            ]);
-        }
-
-        // Find admin
-        $admin = Admin::where('email', $request->email)->first();
-
-        if (!$admin) {
-            return back()->withErrors([
-                'email' => 'Admin account not found.',
-            ]);
-        }
-
-        // Update password
-        $admin->update([
-            'password' => Hash::make($request->password),
-        ]);
-
-        // Delete used reset token
-        \Illuminate\Support\Facades\DB::table('password_reset_tokens')
-            ->where('email', $request->email)
-            ->delete();
-
-        Log::info('Admin password successfully reset', [
-            'admin_id' => $admin->id,
-        ]);
-
-        return redirect()
-            ->route('admin.login')
+        Log::info('Admin password successfully reset', ['admin_id' => $adminId]);
+        return redirect()->route('admin.login')
             ->with('status', 'Your password has been reset successfully. You can now log in.');
     }
 }
