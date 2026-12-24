@@ -110,6 +110,7 @@ class PaymentRetryFlowTest extends TestCase
     {
         $this->order();
         $gateway = Mockery::mock(PaymentGatewayInterface::class);
+        $gateway->shouldReceive('isAvailable')->once()->andReturn(true);
         $gateway->shouldReceive('initiate')->once()->andReturn([
             'success' => true,
             'is_sandbox' => true,

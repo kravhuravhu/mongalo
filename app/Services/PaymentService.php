@@ -55,6 +55,28 @@ class PaymentService
             ->filter(fn($gateway) => $gateway->isAvailable());
     }
 
+    /** Only active customer checkout providers are offered on the website. */
+    public function customerCheckoutGateways(): array
+    {
+        $labels = ['payfast' => 'PayFast', 'yoco' => 'Yoco'];
+        return array_filter(
+            $labels,
+            fn (string $label, string $code): bool => isset($this->gateways[$code])
+                && $this->gateways[$code]->isAvailable(),
+            ARRAY_FILTER_USE_BOTH
+        );
+    }
+
+    /** Explicit choice required when multiple payment providers are enabled. */
+    public function resolveCustomerGateway(mixed $selected): ?string
+    {
+        $available = $this->customerCheckoutGateways();
+        if (is_string($selected) && $selected !== '') {
+            return array_key_exists($selected, $available) ? $selected : null;
+        }
+        return count($available) === 1 ? array_key_first($available) : null;
+    }
+
     /* ─── GET GATEWAY ─── */
     public function getGateway(?string $name = null): ?PaymentGatewayInterface
     {

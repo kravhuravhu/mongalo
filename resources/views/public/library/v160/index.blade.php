@@ -345,8 +345,18 @@
                         <form id="paymentForm" class="library__form" method="POST" action="{{ route('payment.initiate') }}">
                             @csrf
                             <input type="hidden" name="book_id" id="libraryBookId" value="">
-                            <input type="hidden" name="gateway" value="payfast">
                             <input type="hidden" name="delivery_type" value="digital" id="libraryDeliveryType">
+                            <fieldset class="library__gateway-picker">
+                                <legend>Choose how to pay</legend>
+                                @forelse($paymentGateways as $code => $label)
+                                    <label class="library__gateway-choice">
+                                        <input type="radio" name="gateway" value="{{ $code }}" @checked(count($paymentGateways) === 1) required>
+                                        <span class="library__gateway-card"><strong>{{ $label }}</strong><small>Secure hosted checkout</small></span>
+                                    </label>
+                                @empty
+                                    <p class="library__gateway-unavailable" role="status">Online payment is temporarily unavailable. Your cart can still be saved.</p>
+                                @endforelse
+                            </fieldset>
                             <div class="library__field">
                                 <label for="buyer_name">Full Name</label>
                                 <input type="text" name="name" id="buyer_name" placeholder="Your full name" required>
@@ -532,6 +542,19 @@
                             <div class="library__summary-row" id="cartSummaryShippingRow" hidden><span>Shipping</span><span id="cartSummaryShipping"></span></div>
                             <div class="library__summary-row library__summary-row--total"><span>Total</span><span id="cartSummaryTotal"></span></div>
                         </div>
+                        @if(count($paymentGateways))
+                            <fieldset class="library__gateway-picker" id="cartPaymentGateways" hidden>
+                                <legend>Choose how to pay</legend>
+                                @foreach($paymentGateways as $code => $label)
+                                    <label class="library__gateway-choice">
+                                        <input type="radio" name="gateway" value="{{ $code }}" @checked(count($paymentGateways) === 1) disabled>
+                                        <span class="library__gateway-card"><strong>{{ $label }}</strong><small>Secure hosted checkout</small></span>
+                                    </label>
+                                @endforeach
+                            </fieldset>
+                        @else
+                            <p class="library__gateway-unavailable" id="cartGatewayUnavailable" role="status" hidden>Online payments are temporarily unavailable. Free requests are still available.</p>
+                        @endif
                         <div class="library__field">
                             <x-turnstile />
                         </div>
