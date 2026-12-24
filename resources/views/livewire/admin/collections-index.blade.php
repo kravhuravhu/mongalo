@@ -79,7 +79,7 @@
             </button>
             <span>{{ count($selectedIds) }} selected</span>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" role="region" aria-label="Collection requests table" tabindex="0">
             <table>
                 <thead>
                     <tr><th>Pick</th><th>Reference</th><th>Requester</th><th>Requested location</th>

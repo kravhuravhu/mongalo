@@ -7,6 +7,7 @@ use App\Models\EventRegistration;
 use App\Services\AdminRealtimeSession;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -15,6 +16,7 @@ class RegistrationsIndex extends Component
 {
     use WithPagination;
 
+    #[Locked]
     public int $eventId;
     public string $search = '';
     public string $status = 'all';

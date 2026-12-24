@@ -62,7 +62,7 @@
     <p class="live-ops__help" aria-live="polite">
         {{ $registrations->total() }} matching registrations. Updates every 25 seconds while visible.
     </p>
-    <div class="table-wrap">
+    <div class="table-wrap" role="region" aria-label="Event registration table" tabindex="0">
         <table>
             <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Registration ID</th>
                 <th>Occurrence</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
