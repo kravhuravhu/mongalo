@@ -38,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // ─── CSRF EXCEPTION - PAYMENT ROUTES ───
         $middleware->validateCsrfTokens(except: [
             'payment/webhook/*',
+            'payment/yoco/webhook',
             'payment/return/*',
             'payment/cancel/*',
         ]);

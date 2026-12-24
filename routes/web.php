@@ -117,6 +117,10 @@ Route::prefix('payment')->name('payment.')->group(function () {
     // ─── CANCEL - Requires CSRF validation ───
     Route::any('/cancel/{gateway}', [PaymentController::class, 'cancel'])->name('cancel');
 
+    // Signed Yoco Checkout API webhook, isolated from legacy gateway callbacks.
+    Route::post('/yoco/webhook', [\App\Http\Controllers\Web\YocoWebhookController::class, '__invoke'])
+        ->name('yoco.webhook');
+
     // ─── WEBHOOK - POST (CSRF exempt) ───
     Route::post('/webhook/{gateway}', [PaymentController::class, 'webhook'])->name('webhook');
 

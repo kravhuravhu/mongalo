@@ -343,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function() {
         selectEdition(book.hasDigital ? digitalEdition : hardEdition);
         // ─── RESET STATE ───
         messageDiv.innerHTML = '';
-        submitBtn.disabled = false;
+        submitBtn.disabled = !paymentForm.querySelector('input[name="gateway"]');
         btnText.hidden = false;
         btnLoader.hidden = true;
         paymentForm.querySelectorAll('input').forEach(function(el) {
@@ -366,7 +366,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (typeof window.hideAppOverlay === 'function') {
             window.hideAppOverlay();
         }
-        submitBtn.disabled = false;
+        submitBtn.disabled = !paymentForm.querySelector('input[name="gateway"]');
         btnText.hidden = false;
         btnLoader.hidden = true;
     }
@@ -432,6 +432,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const cartBtnText = document.getElementById('cartBtnText');
     const cartBtnLoader = document.getElementById('cartBtnLoader');
     const cartMessageEl = document.getElementById('cartMessage');
+    const cartGatewayFieldset = document.getElementById('cartPaymentGateways');
+    const cartGatewayUnavailable = document.getElementById('cartGatewayUnavailable');
+    const cartGatewayInputs = cartForm ? cartForm.querySelectorAll('input[name="gateway"]') : [];
     let currentCart = { items: [], item_count: 0, paid_subtotal: 0, needs_shipping_address: false, needs_collection_location: false };
 
     function csrfToken() {
@@ -447,7 +450,6 @@ document.addEventListener('DOMContentLoaded', function() {
         const hasItems = cart.items && cart.items.length > 0;
         cartEmptyEl.hidden = hasItems;
         cartForm.hidden = !hasItems;
-        if (cartSubmitBtn) cartSubmitBtn.disabled = !hasItems;
 
         if (hasItems) {
             cart.items.forEach(function(item) {
@@ -492,6 +494,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const total = (cart.paid_subtotal || 0) + shippingFee;
+        const needsPayment = hasItems && total > 0;
+        if (cartGatewayFieldset) cartGatewayFieldset.hidden = !needsPayment;
+        if (cartGatewayUnavailable) cartGatewayUnavailable.hidden = !needsPayment;
+        cartGatewayInputs.forEach(function(input) {
+            input.disabled = !needsPayment;
+            input.required = needsPayment;
+        });
+        if (cartSubmitBtn) cartSubmitBtn.disabled = !hasItems || (needsPayment && !cartGatewayInputs.length);
         cartSummary.hidden = !hasItems;
         cartSubtotalEl.textContent = (cart.paid_subtotal || 0) > 0 ? fmt(cart.paid_subtotal) : 'Free';
         cartShippingRow.hidden = !cart.needs_shipping_address;

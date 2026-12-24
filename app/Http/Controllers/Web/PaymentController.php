@@ -42,13 +42,18 @@ class PaymentController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
+                'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
         }
-        if ($order->payment_status === 'paid') {
-            $this->clearCompletedCart($orderNumber);
+        $gatewayName = $this->paymentService->resolveCustomerGateway($request->input('gateway'));
+        if ($gatewayName === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please choose an available payment provider.',
+                'field' => 'gateway',
+            ], 422);
         }
-
         $book = Book::findOrFail($request->book_id);
 
         $deliveryType = $request->input('delivery_type', 'digital');
@@ -157,7 +162,7 @@ class PaymentController extends Controller
             'shipping_fee' => $shippingFee,
             'hardcopy_price' => $hardcopyPrice,
             'address' => $addressData,
-        ], $request->gateway);
+        ], $gatewayName);
 
         if (!$result['success']) {
             return response()->json(['success' => false, 'message' => $result['message'] ?? 'Payment initiation failed.'], 400);
@@ -187,8 +192,25 @@ class PaymentController extends Controller
         }
 
         $gatewayInstance = $this->paymentService->getGateway($gateway);
-        if (!$gatewayInstance) {
-            abort(404, 'Payment gateway not found.');
+        abort_unless($order->payment_method === $gateway, 403);
+        if (!$gatewayInstance || !$gatewayInstance->isAvailable()) {
+            abort(503, 'Payment gateway is not available.');
+        }
+
+        if ($gateway === 'yoco') {
+            abort_unless($order->payment_method === 'yoco'
+                && session('payment_order_number') === $orderNumber
+                && $order->payment_status === 'pending', 403);
+            $result = $gatewayInstance->initiate($order);
+            if (!($result['success'] ?? false)) {
+                return redirect()->route('books.index')->with('warning',
+                    'Online payment is temporarily unavailable. Your cart has been kept.');
+            }
+            $order->update(['transaction_id' => $result['transaction_id']]);
+            if (($result['status'] ?? '') === 'completed') {
+                return redirect()->route('payment.success', ['order' => $orderNumber]);
+            }
+            return redirect()->away($result['redirect_url']);
         }
 
         $paymentData = $gatewayInstance->initiate($order, [
@@ -207,6 +229,16 @@ class PaymentController extends Controller
     /* ─── PAYMENT RETURN (SUCCESS) ─── */
     public function return(Request $request, string $gateway)
     {
+        // Yoco's browser return is not proof of payment. Only its signed webhook
+        // and server-to-server checkout lookup can mark an order paid.
+        if ($gateway === 'yoco') {
+            $number = session('payment_order_number');
+            $order = is_string($number) ? Order::where('order_number', $number)->first() : null;
+            if (!$order || $order->payment_method !== 'yoco') {
+                return redirect()->route('books.index');
+            }
+            return redirect()->route('payment.success', ['order' => $number]);
+        }
         // ─── GET DATA FROM REQUEST ───
         $data = $request->all();
 
@@ -320,7 +352,8 @@ class PaymentController extends Controller
         if ($order && $order->payment_status === 'paid') {
             return redirect()->route('payment.success', ['order' => $order->order_number]);
         }
-        if ($order && $gateway === 'payfast' && $order->payment_method === 'payfast'
+        if ($order && in_array($gateway, ['payfast', 'yoco'], true)
+            && $order->payment_method === $gateway
             && $order->payment_status === 'pending') {
             // Do not change payment_status on cancel: the webhook may still complete.
             session()->put('payment_recovery_order_number', $order->order_number);
@@ -343,7 +376,7 @@ class PaymentController extends Controller
             session()->forget('payment_recovery_order_number');
             return redirect()->route('payment.success', ['order' => $orderNumber]);
         }
-        if ($order->payment_status !== 'pending' || $order->payment_method !== 'payfast') {
+        if ($order->payment_status !== 'pending' || !in_array($order->payment_method, ['payfast', 'yoco'], true)) {
             session()->forget('payment_recovery_order_number');
             return redirect()->route('payment.failure')
                 ->with('warning', 'This order is no longer available for retry. Contact support.');
@@ -351,12 +384,14 @@ class PaymentController extends Controller
 
         session()->put('payment_order_number', $orderNumber);
         session()->put('payment_status', 'pending');
-        return $this->checkout($request, 'payfast', $orderNumber);
+        return $this->checkout($request, $order->payment_method, $orderNumber);
     }
 
     /* ─── WEBHOOK (ITN) ─── */
     public function webhook(Request $request, string $gateway)
     {
+        // Yoco must use its dedicated signature-checked endpoint.
+        abort_if($gateway === 'yoco', 404);
         // ─── GET DATA FROM REQUEST ───
         $data = $request->all();
 
@@ -419,7 +454,8 @@ class PaymentController extends Controller
         $book = $order->book;
         
         // ─── IF STILL PENDING, TRY TO VERIFY ───
-        if ($order->payment_status === 'pending' && $order->transaction_id) {
+        if ($order->payment_status === 'pending' && $order->payment_method !== 'yoco'
+            && $order->transaction_id) {
             $result = $this->paymentService->verifyPayment($order->transaction_id, $order->payment_method);
             if ($result['success']) {
                 $order->update(['payment_status' => 'paid']);
@@ -427,6 +463,9 @@ class PaymentController extends Controller
             }
         }
 
+        if ($order->payment_status === 'paid') {
+            $this->clearCompletedCart($orderNumber);
+        }
         return view('public.payment.v160.success', [
             'order' => $order,
             'book' => $book,
@@ -446,7 +485,7 @@ class PaymentController extends Controller
             return redirect()->route('payment.success', ['order' => $order->order_number]);
         }
         $canRetry = $order && $order->payment_status === 'pending'
-            && $order->payment_method === 'payfast';
+            && in_array($order->payment_method, ['payfast', 'yoco'], true);
         if ($order && !$canRetry) {
             session()->forget('payment_recovery_order_number');
         }

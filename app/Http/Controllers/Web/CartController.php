@@ -160,7 +160,7 @@ class CartController extends Controller
         if ($order->payment_status === 'paid') {
             return redirect()->route('payment.success', ['order' => $orderNumber]);
         }
-        if ($order->payment_status !== 'pending' || $order->payment_method !== 'payfast') {
+        if ($order->payment_status !== 'pending' || !in_array($order->payment_method, ['payfast', 'yoco'], true)) {
             return redirect()->route('payment.failure')
                 ->with('warning', 'This order is not available for cart recovery. Contact support.');
         }
@@ -337,8 +337,17 @@ class CartController extends Controller
 
         // Verify gateway availability before writing an order or clearing the cart.
         // Failed initialization must leave the customer's selections intact.
+        $gatewayName = $isFreeOnly ? 'free'
+            : $this->paymentService->resolveCustomerGateway($request->input('gateway'));
         if (!$isFreeOnly) {
-            $gateway = $this->paymentService->getGateway('payfast');
+            if ($gatewayName === null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Please choose an available payment provider.',
+                    'field' => 'gateway',
+                ], 422);
+            }
+            $gateway = $this->paymentService->getGateway($gatewayName);
             if (!$gateway || !$gateway->isAvailable()) {
                 return response()->json([
                     'success' => false,
@@ -347,7 +356,7 @@ class CartController extends Controller
             }
         }
 
-        $order = DB::transaction(function () use ($request, $validatedPhone, $cart, $totalAmount, $shippingFee, $isFreeOnly, $orderType, $fulfillmentStatus, $addressData) {
+        $order = DB::transaction(function () use ($request, $validatedPhone, $cart, $totalAmount, $shippingFee, $isFreeOnly, $orderType, $fulfillmentStatus, $addressData, $gatewayName) {
             $firstItem = $cart['items'][0];
 
             $order = Order::create(array_merge([
@@ -362,7 +371,7 @@ class CartController extends Controller
                 'amount'              => $totalAmount,
                 'shipping_fee'        => $shippingFee,
                 'hardcopy_price'      => $cart['paid_hardcopy_subtotal'] > 0 ? $cart['paid_hardcopy_subtotal'] : null,
-                'payment_method'      => $isFreeOnly ? 'free' : 'payfast',
+                'payment_method'      => $gatewayName,
                 'payment_status'      => $isFreeOnly ? 'free' : 'pending',
                 'fulfillment_status'  => $fulfillmentStatus,
             ], $addressData));

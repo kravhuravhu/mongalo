@@ -1780,3 +1780,61 @@
         }
     }
 }
+
+/* Customer choice of payment provider. Only active gateways are rendered. */
+.library .library__gateway-picker {
+    min-width: 0;
+    margin: 18px 0;
+    padding: 0;
+    border: 0;
+}
+.library .library__gateway-picker legend {
+    margin-bottom: 10px;
+    color: var(--lib-ink);
+    font-weight: 700;
+    font-size: 13px;
+}
+.library .library__gateway-choice {
+    display: block;
+    position: relative;
+    margin: 0 0 10px;
+    cursor: pointer;
+}
+.library .library__gateway-choice input {
+    position: absolute;
+    top: 50%;
+    left: 16px;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    accent-color: var(--lib-indigo);
+}
+.library .library__gateway-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 13px 15px 13px 48px;
+    border: 1px solid rgba(39, 50, 74, 0.22);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.72);
+    color: var(--lib-ink);
+    transition: border-color .2s ease, background-color .2s ease;
+}
+.library .library__gateway-card strong { font-size: 14px; }
+.library .library__gateway-card small { font-size: 11px; opacity: .8; }
+.library .library__gateway-choice input:checked + .library__gateway-card {
+    border-color: var(--lib-indigo);
+    background: #e8edf8;
+}
+.library .library__gateway-choice input:focus-visible + .library__gateway-card {
+    outline: 3px solid var(--lib-gold);
+    outline-offset: 3px;
+}
+.library .library__gateway-unavailable {
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: #fff3e0;
+    color: #693b12;
+    font-size: 13px;
+}

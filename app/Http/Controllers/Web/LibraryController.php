@@ -3,6 +3,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Services\PaymentService;
 use Illuminate\Http\Request;
 
 class LibraryController extends Controller
@@ -65,6 +66,9 @@ class LibraryController extends Controller
             $chips[$custom] = \Illuminate\Support\Str::title(str_replace(['_', '-'], ' ', $custom));
         }
 
-        return view('public.library.v160.index', compact('tab', 'paidBooks', 'resources', 'counts', 'category', 'chips'));
+        $paymentGateways = app(PaymentService::class)->customerCheckoutGateways();
+        return view('public.library.v160.index', compact(
+            'tab', 'paidBooks', 'resources', 'counts', 'category', 'chips', 'paymentGateways'
+        ));
     }
 }

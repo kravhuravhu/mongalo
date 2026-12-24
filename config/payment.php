@@ -24,8 +24,7 @@ return [
     */
     'gateways' => [
         'payfast' => App\Services\PaymentGateways\PayFastGateway::class,
-        // ─── YOCO ───
-        // 'yoco' => App\Services\PaymentGateways\YocoGateway::class,
+        'yoco' => App\Services\PaymentGateways\YocoGateway::class,
     ],
 
     /*
@@ -37,6 +36,12 @@ return [
     |
     */
     'currency' => env('PAYMENT_CURRENCY', 'ZAR'),
+
+    'yoco' => [
+        'active' => (bool) env('YOCO_ACTIVE', false),
+        'secret_key' => env('YOCO_SECRET_KEY', ''),
+        'webhook_secret' => env('YOCO_WEBHOOK_SECRET', ''),
+    ],
 
     /*
     |--------------------------------------------------------------------------
