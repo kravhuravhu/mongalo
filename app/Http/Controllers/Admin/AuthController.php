@@ -26,6 +26,8 @@ class AuthController extends Controller
         $admin = Admin::where('email', $request->email)->first();
 
         if ($admin && Hash::check($request->password, $admin->password)) {
+            $request->session()->regenerate();
+            $request->session()->forget(['admin_mfa_email_otp', 'admin_mfa_email_otp_cooldown']);
             $request->session()->forget([
                 'admin_id',
                 'admin_name',

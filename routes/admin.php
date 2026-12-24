@@ -26,6 +26,8 @@ $adminRoutes = function () {
     Route::post('/mfa/setup', [MfaController::class, 'confirmSetup'])->middleware('rate.limit:mfa')->name('admin.mfa.setup.confirm');
     Route::get('/mfa/challenge', [MfaController::class, 'showChallenge'])->name('admin.mfa.challenge');
     Route::post('/mfa/challenge', [MfaController::class, 'verifyChallenge'])->middleware('rate.limit:mfa')->name('admin.mfa.verify');
+    Route::post('/mfa/email/send', [MfaController::class, 'sendEmailCode'])->middleware('rate.limit:mfa')->name('admin.mfa.email.send');
+    Route::post('/mfa/email/verify', [MfaController::class, 'verifyEmailCode'])->middleware('rate.limit:mfa')->name('admin.mfa.email.verify');
 
     // ─── PROTECTED ROUTES ───
     Route::middleware(['admin.auth'])->group(function () {

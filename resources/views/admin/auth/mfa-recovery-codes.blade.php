@@ -11,7 +11,12 @@
 <div class="login-container" style="display:block;">
     <div class="login-logo"><span class="login-logo-admin">Admin</span></div>
     <p class="login-subtitle">Save your recovery codes</p>
-    <p>Each code can be used once if you lose access to your authenticator. Store them somewhere secure. They will not be shown again.</p>
+    @if($recoveryEmailSent)
+        <p role="status">Your recovery codes have also been sent to your administrator email address.</p>
+    @else
+        <p role="alert">The recovery email could not be sent. Save these codes now before leaving this page.</p>
+    @endif
+    <p>Each code can be used once. Keep them private and store them in a secure place. They will not be shown again.</p>
     <ul>
         @foreach($recoveryCodes as $code)
             <li><code>{{ $code }}</code></li>
