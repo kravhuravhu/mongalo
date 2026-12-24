@@ -15,21 +15,25 @@ use RyanChandler\LaravelCloudflareTurnstile\Rules\Turnstile;
 use App\Mail\AdminEventRegistration;
 use App\Services\AdminNotificationService;
 use App\Services\PhoneService;
+use App\Services\EventBookingService;
 
 class EventController extends Controller
 {
     protected CacheService $cacheService;
     protected AdminNotificationService $notificationService;
     protected PhoneService $phoneService;
+    protected EventBookingService $bookingService;
 
     public function __construct(
         CacheService $cacheService,
         AdminNotificationService $notificationService,
         PhoneService $phoneService,
+        EventBookingService $bookingService,
     ) {
         $this->cacheService        = $cacheService;
         $this->notificationService = $notificationService;
         $this->phoneService        = $phoneService;
+        $this->bookingService      = $bookingService;
     }
 
     public function index()
@@ -68,82 +72,27 @@ class EventController extends Controller
             ], 422);
         }
 
-        $event = Event::findOrFail($request->event_id);
-
-        // ─── RESOLVE OCCURRENCE (RECURRING EVENTS) ───
-        $occurrence = null;
-        if ($event->is_recurring) {
-            $occurrence = $request->occurrence_date ?: optional($event->nextOccurrence())->format('Y-m-d');
-            if (!$occurrence || !$event->isOccurrence($occurrence)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Please choose a valid date for this event.',
-                ], 422);
-            }
-        }
-
-        // ─── CHECK CAPACITY ───
-        if ($event->capacity) {
-            $activeCount = EventRegistration::where('event_id', $event->id)
-                ->when($occurrence, fn ($q) => $q->where('occurrence_date', $occurrence))
-                ->whereNotIn('payment_status', ['failed', 'refunded'])
-                ->where(function ($q) {
-                    $q->whereNull('expires_at')
-                      ->orWhere('expires_at', '>', now());
-                })
-                ->count();
-
-            if ($activeCount >= $event->capacity) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Sorry, this event has reached full capacity.',
-                ], 422);
-            }
-        }
-
-        // ─── CHECK FOR DUPLICATE REGISTRATION ───
-        $existing = EventRegistration::where('event_id', $request->event_id)
-            ->where('email', $request->email)
-            ->where('occurrence_date', $occurrence)
-            ->where(function($q) {
-                $q->whereNull('expires_at')
-                  ->orWhere('expires_at', '>', now());
-            })
-            ->first();
-        if ($existing) {
-            Log::info('Duplicate registration attempt', [
-                'event_id' => $request->event_id,
-                'email' => $request->email,
-                'existing_registration_id' => $existing->registration_id,
-            ]);
+        // The event lock covers the duplicate check, capacity count and insert.
+        // Send email only after the transaction commits successfully.
+        $booking = $this->bookingService->register(
+            (int) $request->event_id,
+            trim($request->input('name')),
+            strtolower(trim($request->input('email'))),
+            $validatedPhone['formatted'],
+            $request->input('occurrence_date')
+        );
+        if (isset($booking['error'])) {
             return response()->json([
                 'success' => false,
-                'message' => 'You are already registered for this event. Check your email for confirmation.',
-                'existing' => true,
-                'registration_id' => $existing->registration_id,
-                'registration_data' => [
-                    'registration_id' => $existing->registration_id,
-                    'name' => $existing->name,
-                    'email' => $existing->email,
-                    'phone' => $existing->phone,
-                    'payment_status' => $existing->payment_status,
-                    'event_id' => $event->id,
-                    'event_slug' => $event->slug,
-                ],
-            ], 409);
+                'message' => $booking['error'],
+                'existing' => $booking['existing'] ?? false,
+            ], $booking['status']);
         }
+        $event = $booking['event'];
+        $registration = $booking['registration'];
+        $occurrence = $booking['occurrence'];
         $isFree = $event->is_free ?? true;
         $amount = $event->price ?? 0;
-        // ─── CREATE REGISTRATION ───
-        $registration = EventRegistration::create([
-            'event_id' => $event->id,
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $validatedPhone['formatted'],
-            'registration_id' => EventRegistration::generateRegistrationId(),
-            'payment_status' => $isFree ? 'free' : 'pending',
-            'occurrence_date' => $occurrence,
-        ]);
         // ─── EVENT COPY CARRYING THE CHOSEN OCCURRENCE DATE ───
         $mailEvent = $event;
         if ($occurrence) {
@@ -153,11 +102,16 @@ class EventController extends Controller
         }
         // ─── CLEAR EVENT CACHE ───
         $event->clearModelCache('event');
-        // ─── SEND CONFIRMATION EMAIL ───
+        // The existing branded emails remain the only templates used.
+        $confirmationEmailAccepted = false;
         try {
             Mail::to($registration->email)->send(new EventRegistrationConfirmation($registration, $mailEvent));
-        } catch (\Exception $e) {
-            Log::error('Failed to send registration email: ' . $e->getMessage());
+            $confirmationEmailAccepted = true;
+        } catch (\Throwable) {
+            Log::warning('Event confirmation email delivery failed', [
+                'event_id' => $event->id,
+                'registration_id' => $registration->registration_id,
+            ]);
         }
         // ─── SEND ADMIN NOTIFICATION ───
         $this->notificationService->notifyNewEventRegistration($registration, $mailEvent);
@@ -173,9 +127,11 @@ class EventController extends Controller
             'occurrence_date' => $occurrence,
             'event_time' => $event->time,
             'is_free' => $isFree,
-            'message' => $isFree 
-                ? 'Registration successful! You are registered for this event.' 
-                : 'Registration successful! Please complete payment using the details below.',
+            'confirmation_email_accepted' => $confirmationEmailAccepted,
+            'message' => ($isFree
+                ? 'Registration successful! You are registered for this event.'
+                : 'Registration successful! Please complete payment using the details below.')
+                . ($confirmationEmailAccepted ? '' : ' Email confirmation is unavailable. Save your registration reference.'),
             // ─── REGISTRATION DATA FOR LOCALSTORAGE ───
             'registration_data' => [
                 'registration_id' => $registration->registration_id,
@@ -205,7 +161,6 @@ class EventController extends Controller
         Log::info('Event registration created', [
             'event_id' => $event->id,
             'registration_id' => $registration->registration_id,
-            'email' => $request->email,
         ]);
         return response()->json($response);
     }
