@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -275,62 +276,79 @@ class OrderController extends Controller
 
     public function sendCollectionBatch(Request $request)
     {
-        $request->validate([
-            'order_ids'       => 'required|array|min:1',
-            'order_ids.*'     => 'exists:orders,id',
+        $data = $request->validate([
+            'order_ids'       => 'required|array|min:1|max:100',
+            'order_ids.*'     => 'required|integer|distinct|exists:orders,id',
             'location'        => 'required|string|max:255',
             'collection_date' => 'nullable|date',
             'collection_time' => 'required|string|max:120',
             'instructions'    => 'nullable|string|max:1000',
         ]);
+        $ids = array_map('intval', $data['order_ids']);
 
-        $orders = Order::with(['items.book', 'book'])
-            ->whereIn('id', $request->order_ids)
-            ->get();
+        // Lock selected rows so another operator cannot batch the same request.
+        [$batch, $orders] = DB::transaction(function () use ($data, $ids) {
+            $orders = Order::query()->with(['items.book', 'book'])
+                ->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
 
-        $batch = DB::transaction(function () use ($request, $orders) {
+            if ($orders->count() !== count($ids)
+                || $orders->contains(static fn (Order $order) => !$order->isEligibleForCollectionBatch())) {
+                throw ValidationException::withMessages([
+                    'order_ids' => 'Select only free-resource hardcopy requests awaiting collection that have not been notified. Reload the page and try again.',
+                ]);
+            }
+
             $batch = CollectionBatch::create([
-                'location'          => $request->location,
-                'collection_date'   => $request->collection_date,
-                'collection_time'   => $request->collection_time,
-                'instructions'      => $request->instructions ?: 'Please come and collect your requested books at the location and time above.',
-                'recipients_count'  => $orders->count(),
+                'location'          => $data['location'],
+                'collection_date'   => $data['collection_date'] ?? null,
+                'collection_time'   => $data['collection_time'],
+                'instructions'      => $data['instructions'] ?? 'Please come and collect your requested books at the location and time above.',
+                'recipients_count'  => 0,
                 'sent_at'           => now(),
                 'sent_by_admin_id'  => session('admin_id'),
             ]);
 
-            Order::whereIn('id', $orders->pluck('id'))->update([
+            // Reserve requests, then notify using the existing branded email view.
+            Order::whereIn('id', $ids)->update([
                 'collection_batch_id' => $batch->id,
                 'fulfillment_status'  => 'ready_for_collection',
-                'batch_notified_at'   => now(),
+                'batch_notified_at'   => null,
             ]);
-
-            return $batch;
+            return [$batch, $orders];
         });
 
         $sent = 0;
         foreach ($orders as $order) {
             try {
                 Mail::to($order->buyer_email)->send(new FreeResourceBatchCollection($order, $batch));
+                $order->update(['batch_notified_at' => now()]);
                 $sent++;
             } catch (\Throwable $e) {
-                Log::error('Failed to send batch collection email', [
-                    'batch_code'   => $batch->batch_code,
-                    'order_number' => $order->order_number,
-                    'error'        => $e->getMessage(),
+                // Leave failed notifications selectable for a later retry.
+                $order->update([
+                    'collection_batch_id' => null,
+                    'fulfillment_status' => 'awaiting_collection',
+                    'batch_notified_at' => null,
+                ]);
+                Log::warning('Collection batch notification failed', [
+                    'batch_id' => $batch->id,
+                    'order_id' => $order->id,
                 ]);
             }
         }
+        $batch->update(['recipients_count' => $sent]);
 
-        Log::info('Collection batch dispatched by admin', [
-            'batch_code' => $batch->batch_code,
-            'orders'     => $orders->count(),
-            'emailed'    => $sent,
-            'admin_id'   => session('admin_id'),
+        Log::info('Collection batch notifications processed', [
+            'batch_id' => $batch->id,
+            'requested' => $orders->count(),
+            'delivered_to_mailer' => $sent,
+            'admin_id' => session('admin_id'),
         ]);
 
+        $failed = $orders->count() - $sent;
         return redirect()->route('admin.orders.collections')
-            ->with('success', "Batch {$batch->batch_code} sent to {$sent} of {$orders->count()} requester(s) and marked done.");
+            ->with($failed ? 'warning' : 'success',
+                "Batch {$batch->batch_code}: {$sent} email(s) accepted by the mailer; {$failed} request(s) remain pending.");
     }
 
     public function markCollected(Request $request, Order $order)

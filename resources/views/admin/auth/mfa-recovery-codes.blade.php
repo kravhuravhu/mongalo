@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    @include('admin.auth.partials.favicons')
     <title>Save Recovery Codes | {{ config('app.name', 'The Collective') }}</title>
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/app.css') }}">
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/auth.css') }}">

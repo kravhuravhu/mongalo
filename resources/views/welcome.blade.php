@@ -3,6 +3,7 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        @include('admin.auth.partials.favicons')
 
         <title>{{ config('app.name', 'Laravel') }}</title>
 

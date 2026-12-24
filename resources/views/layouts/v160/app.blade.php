@@ -21,7 +21,10 @@
             $pageType = trim($__env->yieldContent('meta_type')) ?: 'website';
             $pageRobots = trim($__env->yieldContent('meta_robots')) ?: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
             $pageKeywords = trim($__env->yieldContent('meta_keywords')) ?: $defaultKw;
-            $iconSet = preg_replace('/[^a-z0-9_-]/i', '', trim($__env->yieldContent('page-icon')) ?: 'am');
+            $requestedIconSet = preg_replace('/[^a-z0-9_-]/i', '', trim($__env->yieldContent('page-icon')) ?: 'in');
+            // Some page overrides reference icon sets that were not deployed.
+            $iconSet = is_file(public_path('images/icons/' . $requestedIconSet . '/icon.svg'))
+                ? $requestedIconSet : 'in';
         @endphp
 
         <title>{{ $pageTitle }}</title>
