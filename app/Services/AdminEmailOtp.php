@@ -23,6 +23,16 @@ final class AdminEmailOtp
             || time() - (int) ($cooldown['sent_at'] ?? 0) >= self::RESEND_AFTER_SECONDS;
     }
 
+    public function retryAfter(Session $session, int $adminId): int
+    {
+        $cooldown = $session->get(self::COOLDOWN_KEY);
+        if (!is_array($cooldown) || ($cooldown['admin_id'] ?? null) !== $adminId) {
+            return 0;
+        }
+
+        return max(0, self::RESEND_AFTER_SECONDS - (time() - (int) ($cooldown['sent_at'] ?? 0)));
+    }
+
     public function issue(Session $session, int $adminId, string $code): void
     {
         $now = time();

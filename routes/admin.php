@@ -13,6 +13,8 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\CacheController;
 use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\AdminSecurityController;
+use App\Http\Controllers\Admin\AdminAccountController;
 
 // Admin routes | dev & prod
 $adminRoutes = function () {
@@ -32,6 +34,19 @@ $adminRoutes = function () {
     // ─── PROTECTED ROUTES ───
     Route::middleware(['admin.auth'])->group(function () {
         Route::get('/', [DashboardController::class, 'index'])->name('admin.dashboard');
+
+        // Account security is available to every signed-in administrator.
+        Route::get('/security', [AdminSecurityController::class, 'index'])->name('admin.security.index');
+        Route::post('/security/reset-authenticator', [AdminSecurityController::class, 'resetAuthenticator'])->middleware('rate.limit:mfa')->name('admin.security.reset-authenticator');
+        Route::post('/security/recovery-codes', [AdminSecurityController::class, 'regenerateRecoveryCodes'])->middleware('rate.limit:mfa')->name('admin.security.recovery.regenerate');
+
+        // Every account-management action also checks the super-admin role in the controller.
+        Route::get('/admins', [AdminAccountController::class, 'index'])->name('admin.admins.index');
+        Route::post('/admins', [AdminAccountController::class, 'store'])->middleware('rate.limit:mfa')->name('admin.admins.store');
+        Route::post('/admins/{admin}/invitation', [AdminAccountController::class, 'sendInvitation'])->middleware('rate.limit:mfa')->name('admin.admins.invite');
+        Route::patch('/admins/{admin}/role', [AdminAccountController::class, 'updateRole'])->middleware('rate.limit:mfa')->name('admin.admins.role');
+        Route::patch('/admins/{admin}/status', [AdminAccountController::class, 'updateStatus'])->middleware('rate.limit:mfa')->name('admin.admins.status');
+        Route::post('/admins/{admin}/mfa-reset', [AdminAccountController::class, 'resetMfa'])->middleware('rate.limit:mfa')->name('admin.admins.mfa-reset');
 
         // ─── BOOKS MANAGEMENT ───
         Route::get('/books', [BookController::class, 'index'])->name('admin.books.index');

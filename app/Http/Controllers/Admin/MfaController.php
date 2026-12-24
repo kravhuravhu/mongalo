@@ -112,13 +112,23 @@ class MfaController extends Controller
             return redirect()->route('admin.mfa.setup');
         }
 
-        // Do not decrypt the secret merely to display the challenge screen.
-        return view('admin.auth.mfa-challenge');
+        // A missing or unreadable authenticator key must not block email verification.
+        try {
+            $hasAuthenticator = (bool) $admin->two_factor_secret;
+        } catch (DecryptException) {
+            $hasAuthenticator = false;
+            Log::warning('Admin authenticator data unreadable', ['admin_id' => $admin->id]);
+        }
+
+        return view('admin.auth.mfa-challenge', compact('hasAuthenticator'));
     }
 
     public function verifyChallenge(Request $request)
     {
-        $request->validate(['code' => ['required', 'string', 'max:32']]);
+        $request->validate([
+            'code' => ['required', 'string', 'max:32'],
+            'method' => ['nullable', 'in:authenticator,recovery'],
+        ]);
         $admin = $this->pendingAdmin($request);
 
         if (!$admin || !$admin->two_factor_confirmed_at) {
@@ -127,25 +137,30 @@ class MfaController extends Controller
 
         $code = strtoupper(trim($request->string('code')->toString()));
 
+        $method = $request->input('method', 'authenticator');
         try {
-            $secret = $admin->two_factor_secret;
-            $totpValid = $secret && preg_match('/^\d{6}$/', $code) === 1
-                && (new Google2FA())->verifyKey($secret, $code, 1);
-            $recoveryValid = !$totpValid && $this->consumeRecoveryCode($admin, $code);
+            if ($method === 'recovery') {
+                $valid = $this->consumeRecoveryCode($admin, $code);
+            } else {
+                $secret = $admin->two_factor_secret;
+                $valid = $secret && preg_match('/^\d{6}$/', $code) === 1
+                    && (new Google2FA())->verifyKey($secret, $code, 1);
+            }
         } catch (DecryptException) {
             Log::warning('Admin MFA data unreadable', ['admin_id' => $admin->id]);
             return back()->withErrors([
-                'code' => 'Authenticator data is unavailable. Use email verification to sign in.',
-            ]);
+                'code' => 'This verification method is unavailable. Use email verification instead.',
+            ])->withInput($request->only('method'));
         }
 
-        if (!$totpValid && !$recoveryValid) {
+        if (!$valid) {
             Log::warning('Admin MFA verification failed', ['admin_id' => $admin->id]);
-            return back()->withErrors(['code' => 'The authenticator or recovery code is invalid.']);
+            return back()->withErrors(['code' => 'The verification code is invalid or expired.'])
+                ->withInput($request->only('method'));
         }
 
         $this->completeLogin($request, $admin);
-        Log::info('Admin MFA verified', ['admin_id' => $admin->id, 'method' => 'authenticator_or_recovery']);
+        Log::info('Admin MFA verified', ['admin_id' => $admin->id, 'method' => $method]);
 
         return redirect()->route('admin.dashboard');
     }
@@ -155,15 +170,18 @@ class MfaController extends Controller
         $admin = $this->pendingAdmin($request);
 
         if (!$admin) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Your session expired. Please sign in again.', 'redirect' => route('admin.login')], 401);
+            }
             return $this->expiredLogin();
         }
 
         if (!$otp->canSend($request->session(), (int) $admin->id)) {
-            return back()->withErrors(['email_otp' => 'Please wait one minute before requesting another code.']);
+            return $this->emailSendResponse($request, false, 'Please wait before requesting another code.', 429, $otp->retryAfter($request->session(), (int) $admin->id));
         }
 
         if (!$this->securityMailAvailable()) {
-            return back()->withErrors(['email_otp' => 'Email verification requires a configured mail delivery service.']);
+            return $this->emailSendResponse($request, false, 'Email verification requires a configured mail delivery service.', 503);
         }
 
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
@@ -178,13 +196,28 @@ class MfaController extends Controller
             });
         } catch (\Throwable) {
             Log::error('Admin MFA email code delivery failed', ['admin_id' => $admin->id]);
-            return back()->withErrors(['email_otp' => 'Email delivery is unavailable. Please try again later.']);
+            return $this->emailSendResponse($request, false, 'Email delivery is unavailable. Please try again later.', 503);
         }
 
         $otp->issue($request->session(), (int) $admin->id, $code);
         Log::info('Admin MFA email code requested', ['admin_id' => $admin->id]);
 
-        return back()->with('email_otp_sent', true);
+        return $this->emailSendResponse($request, true, 'Your verification code was sent to your administrator email address.');
+    }
+
+    private function emailSendResponse(Request $request, bool $success, string $message, int $status = 200, int $retryAfter = 0)
+    {
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => $success,
+                'message' => $message,
+                'retry_after' => $retryAfter,
+            ], $status);
+        }
+
+        return $success
+            ? back()->with('email_otp_sent', true)
+            : back()->withErrors(['email_otp' => $message]);
     }
 
     public function verifyEmailCode(Request $request, AdminEmailOtp $otp)
@@ -262,10 +295,10 @@ class MfaController extends Controller
         $this->completeLogin($request, $admin);
         Log::info('Admin MFA enrolled', ['admin_id' => $admin->id, 'method' => $method]);
 
-        return view('admin.auth.mfa-recovery-codes', [
+        return response()->view('admin.auth.mfa-recovery-codes', [
             'recoveryCodes' => $plainCodes,
             'recoveryEmailSent' => $emailed,
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     private function pendingAdmin(Request $request): ?Admin
@@ -279,7 +312,14 @@ class MfaController extends Controller
             return null;
         }
 
-        return Admin::find($adminId);
+        $admin = Admin::find($adminId);
+        if (!$admin || !$admin->is_active) {
+            $request->session()->forget(['admin_mfa_pending_id', 'admin_mfa_pending_at']);
+            app(AdminEmailOtp::class)->clear($request->session());
+            return null;
+        }
+
+        return $admin;
     }
 
     private function completeLogin(Request $request, Admin $admin): void

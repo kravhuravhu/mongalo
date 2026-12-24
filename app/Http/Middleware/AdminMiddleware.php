@@ -16,7 +16,7 @@ class AdminMiddleware
         $admin = Admin::find(session('admin_id'));
         $fingerprint = session('admin_password_fingerprint');
 
-        if (!$admin || !$admin->two_factor_confirmed_at || !$fingerprint || !hash_equals($fingerprint, hash('sha256', $admin->password))) {
+        if (!$admin || !$admin->is_active || !$admin->two_factor_confirmed_at || !$fingerprint || !hash_equals($fingerprint, hash('sha256', $admin->password))) {
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             

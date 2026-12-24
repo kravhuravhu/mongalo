@@ -3,26 +3,25 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>MFA Recovery Codes | {{ config('app.name', 'Blood Water Spirit') }}</title>
+    <title>Save Recovery Codes | {{ config('app.name', 'The Collective') }}</title>
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/app.css') }}">
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/auth.css') }}">
+    <link rel="stylesheet" href="{{ secure_asset('css/admin/v160/mfa.css') }}">
 </head>
-<body class="auth-login">
-<div class="login-container" style="display:block;">
-    <div class="login-logo"><span class="login-logo-admin">Admin</span></div>
-    <p class="login-subtitle">Save your recovery codes</p>
+<body class="auth-login mfa-body">
+<main class="mfa-card mfa-card--wide">
+    <span class="mfa-brand">{{ config('app.name', 'The Collective') }} <span>Admin</span></span>
+    <div class="mfa-card__heading"><p class="mfa-eyebrow">Security enabled</p><h1>Save your recovery codes</h1><p>These eight codes each work once if you lose access to your verification method.</p></div>
     @if($recoveryEmailSent)
-        <p role="status">Your recovery codes have also been sent to your administrator email address.</p>
+        <div class="mfa-alert mfa-alert--success" role="status">A copy was sent to your administrator email address.</div>
     @else
-        <p role="alert">The recovery email could not be sent. Save these codes now before leaving this page.</p>
+        <div class="mfa-alert mfa-alert--error" role="alert">The recovery email could not be delivered. Save these codes securely before leaving.</div>
     @endif
-    <p>Each code can be used once. Keep them private and store them in a secure place. They will not be shown again.</p>
-    <ul>
-        @foreach($recoveryCodes as $code)
-            <li><code>{{ $code }}</code></li>
-        @endforeach
+    <ul class="mfa-codes">
+        @foreach($recoveryCodes as $code)<li><code>{{ $code }}</code></li>@endforeach
     </ul>
-    <p><a class="login-btn" style="display:block;text-align:center;text-decoration:none;" href="{{ route('admin.dashboard') }}">Continue to Dashboard</a></p>
-</div>
+    <p class="mfa-help">Store these codes in a password manager. They will not be displayed again.</p>
+    <a class="mfa-btn mfa-btn--link" href="{{ route('admin.dashboard') }}">Continue to dashboard</a>
+</main>
 </body>
 </html>
