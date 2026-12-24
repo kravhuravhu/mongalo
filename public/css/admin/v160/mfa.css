@@ -1,5 +1,5 @@
 /* Admin two-factor authentication. All styles are scoped to mfa components. */
-.mfa-body { min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: clamp(24px, 5vw, 64px) 16px; background: radial-gradient(circle at 75% 4%, rgba(184,146,106,.22), transparent 34%), linear-gradient(145deg, #10293f, #071522); color: #172f42; }
+.mfa-body { min-height: 100%; display: flex; justify-content: center; align-items: flex-start; padding: clamp(24px, 5vw, 64px) 16px; background: radial-gradient(circle at 75% 4%, rgba(184,146,106,.22), transparent 34%), linear-gradient(145deg, #10293f, #071522); color: #172f42; }
 .mfa-card { width: min(100%, 560px); margin: 0 auto; padding: clamp(24px, 4vw, 44px); border-radius: 22px; background: #fffdfa; box-shadow: 0 30px 90px rgba(0,0,0,.25); }
 .mfa-card--wide { max-width: 620px; }
 .mfa-brand { display: inline-flex; gap: .55rem; align-items: center; color: #14324a; font-size: .88rem; font-weight: 800; letter-spacing: .03em; text-decoration: none; }
