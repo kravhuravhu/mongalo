@@ -5,7 +5,10 @@
     $unreadMessages = $canRoute('admin.messages') ? App\Models\ContactMessage::where('status', 'unread')->count() : 0;
     $pendingInvites = $canRoute('admin.invites') ? App\Models\InviteRequest::where('status', 'pending')->count() : 0;
     $pendingOrders = $canRoute('admin.orders.index') ? App\Models\Order::where('payment_status', 'pending')->count() : 0;
-    $awaitingCollections = $canRoute('admin.orders.collections') ? App\Models\Order::where('fulfillment_status', 'awaiting_collection')->whereNull('batch_notified_at')->count() : 0;
+    $awaitingCollections = $canRoute('admin.orders.collections') ? App\Models\Order::where('order_type', 'free_request')
+        ->where('delivery_type', 'hardcopy')->whereIn('payment_status', ['free', 'paid'])
+        ->where('fulfillment_status', 'awaiting_collection')->whereNull('collection_batch_id')
+        ->whereNull('batch_notified_at')->count() : 0;
 @endphp
 
 <aside class="admin-sidebar">

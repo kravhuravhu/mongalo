@@ -10,8 +10,19 @@
             </div>
         </td>
         <td>
+            @php
+                $nextSession = $event->is_recurring && !$event->effective_is_past ? $event->nextOccurrence() : null;
+            @endphp
             <div class="events-index__date">
-                <span class="events-index__date-day">{{ $event->date->format('M d, Y') }}</span>
+                @if($nextSession)
+                    <strong class="events-index__date-day">Next: {{ $nextSession->format('M d, Y') }}</strong>
+                    <small style="display:block;color:var(--muted)">Series began {{ $event->date->format('M d, Y') }}</small>
+                @else
+                    <span class="events-index__date-day">{{ $event->date->format('M d, Y') }}</span>
+                    @if($event->is_recurring)
+                        <small style="display:block;color:var(--muted)">Series start (no upcoming date)</small>
+                    @endif
+                @endif
                 <span class="events-index__date-time">{{ \Carbon\Carbon::parse($event->time)->format('g:i A') }}</span>
             </div>
         </td>
@@ -22,12 +33,24 @@
             </span>
         </td>
         <td>
-            <span class="events-index__registrations">
-                {{ $event->registrations()->count() }}
-                @if($event->capacity)
-                    / {{ $event->capacity }}
-                @endif
-            </span>
+            @if($nextSession)
+                @php
+                    $sessionBooked = $event->registrations()
+                        ->whereDate('occurrence_date', $nextSession->format('Y-m-d'))
+                        ->whereNotIn('payment_status', ['failed', 'refunded', 'cancelled'])
+                        ->where(function ($query) {
+                            $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                        })->count();
+                @endphp
+                <span class="events-index__registrations">
+                    {{ $sessionBooked }}@if($event->capacity) / {{ $event->capacity }}@endif
+                </span>
+                <small style="display:block;color:var(--muted)">Next session booked</small>
+                <small style="display:block;color:var(--muted)">{{ $event->registrations_count }} total in series</small>
+            @else
+                <span class="events-index__registrations">{{ $event->registrations_count }} @if(!$event->is_recurring && $event->capacity) / {{ $event->capacity }} @endif</span>
+                @if($event->is_recurring)<small style="display:block;color:var(--muted)">Series total</small>@endif
+            @endif
         </td>
         <td>
             @if($event->is_free)

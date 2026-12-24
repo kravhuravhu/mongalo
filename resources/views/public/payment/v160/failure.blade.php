@@ -20,12 +20,22 @@
                 @if($order)
                     <dl class="payment__details">
                         <div><dt>Order Number</dt><dd class="payment__mono">{{ $order->order_number }}</dd></div>
-                        <div><dt>Book</dt><dd>{{ $order->book->title ?? 'N/A' }}</dd></div>
+                        <div>
+                            <dt>Books in this order</dt>
+                            <dd>
+                                @forelse($order->items as $item)
+                                    <span style="display:block">{{ $item->title }} x {{ $item->quantity }}</span>
+                                @empty
+                                    {{ $order->book->title ?? 'N/A' }}
+                                @endforelse
+                            </dd>
+                        </div>
                     </dl>
                 @endif
                 <div class="payment__actions">
                     @if($order)
-                        <a href="{{ route('books.index', ['open' => $order->book->slug]) }}" class="page__btn page__btn--primary"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Try Again</a>
+                        {{-- This link opens the catalogue. It does not restore a saved cart. --}}
+                        <a href="{{ route('books.index') }}" class="page__btn page__btn--primary"><i class="fa-solid fa-book" aria-hidden="true"></i> Return to Books</a>
                     @else
                         <a href="{{ route('books.index') }}" class="page__btn page__btn--primary"><i class="fa-solid fa-book" aria-hidden="true"></i> Browse Books</a>
                     @endif

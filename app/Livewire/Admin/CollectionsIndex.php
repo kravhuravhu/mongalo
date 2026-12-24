@@ -147,8 +147,11 @@ class CollectionsIndex extends Component
         app(AdminRealtimeSession::class)->requireAdminRoute('admin.orders.collections');
         $requests = $this->queue()->paginate(30);
         $this->selectedIds = $this->eligibleOnPage($this->selectedIds, $requests->getCollection());
-        $pendingCount = Order::where('fulfillment_status', 'awaiting_collection')
-            ->whereNull('batch_notified_at')->count();
+        $pendingCount = Order::where('order_type', 'free_request')
+            ->where('delivery_type', 'hardcopy')
+            ->whereIn('payment_status', ['paid', 'free'])
+            ->where('fulfillment_status', 'awaiting_collection')
+            ->whereNull('collection_batch_id')->whereNull('batch_notified_at')->count();
         $batchedCount = Order::whereNotNull('batch_notified_at')->count();
         $locations = Order::whereNotNull('collection_location')->where('collection_location', '!=', '')
             ->distinct()->orderBy('collection_location')->pluck('collection_location');
