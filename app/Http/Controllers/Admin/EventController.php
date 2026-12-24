@@ -150,6 +150,9 @@ class EventController extends Controller
 
     public function registrations(Event $event)
     {
+        if (!request()->ajax()) {
+            return view('admin.events.livewire-registrations', compact('event'));
+        }
         if (!$event) {
             return redirect()->route('admin.events.index')->with('error', 'Event not found.');
         }
@@ -176,12 +179,20 @@ class EventController extends Controller
         if ($registration->payment_status === 'cancelled') {
             return back()->with('error', 'This booking was cancelled. The customer must register again.');
         }
+        // Pending registrations already occupy seats only while still active.
+        // Reopening failed, refunded or expired bookings could overbook an event.
+        if ($registration->payment_status !== 'pending'
+            || ($registration->expires_at && Carbon::parse($registration->expires_at)->lte(now()))) {
+            return back()->with('error', 'Only active pending bookings may be confirmed. Ask the customer to register again.');
+        }
         // ─── Determine new status ───
         $status = $request->input('status', 'paid');
         
         // If event is free, set to free
         if ($registration->event->is_free) {
             $status = 'free';
+        } elseif ($status !== 'paid') {
+            return back()->with('error', 'Only a pending paid booking can be marked as paid.');
         }
 
         $oldStatus = $registration->payment_status;
@@ -223,6 +234,10 @@ class EventController extends Controller
     {
         if ($registration->payment_status === 'cancelled') {
             return back()->with('error', 'A cancelled booking cannot be confirmed again.');
+        }
+        if (in_array($registration->payment_status, ['failed', 'refunded'], true)
+            || ($registration->expires_at && Carbon::parse($registration->expires_at)->lte(now()))) {
+            return back()->with('error', 'Only active bookings can receive a new confirmation email.');
         }
         $event = $registration->event;
 

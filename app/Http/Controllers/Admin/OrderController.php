@@ -219,6 +219,12 @@ class OrderController extends Controller
     /* ─── FREE RESOURCE COLLECTION REQUESTS & BATCH DISPATCH ─── */
     public function collections(Request $request)
     {
+        // Livewire owns normal page rendering; the legacy controller remains
+        // available for existing AJAX callers and the locked batch send action.
+        if (!$request->ajax()) {
+            return view('admin.orders.livewire-collections');
+        }
+
         $query = Order::with(['book', 'items.book', 'collectionBatch'])
             ->where(function ($q) {
                 $q->whereIn('fulfillment_status', ['awaiting_collection', 'ready_for_collection', 'collected'])
