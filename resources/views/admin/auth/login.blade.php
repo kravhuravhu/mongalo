@@ -17,6 +17,7 @@
     <!-- Admin CSS v1.5.0 -->
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/app.css') }}">
     <link rel="stylesheet" href="{{ secure_asset('css/admin/v150/auth.css') }}">
+    <link rel="stylesheet" href="{{ secure_asset('css/admin/v170/auth-experience.css') }}">
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="{{ secure_asset('images/icons/in/icon.svg') }}">

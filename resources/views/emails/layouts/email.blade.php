@@ -18,13 +18,31 @@
                     <td style="padding: 0;">
 
                         {{-- ─── HEADER ─── --}}
-                        @yield('header')
+                        @hasSection('header')
+                            @yield('header')
+                        @else
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0A1F33;border-bottom:4px solid #B8926A;">
+                                <tr><td style="padding:28px 36px;font-family:Georgia,serif;font-size:21px;font-weight:700;color:#ffffff;">{{ env('PROJECT_NAME', 'The Collective') }} <span style="color:#B8926A;">| Account updates</span></td></tr>
+                            </table>
+                        @endif
 
                         {{-- ─── BODY ─── --}}
-                        @yield('body')
+                        @hasSection('header')
+                            @yield('body')
+                        @else
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td class="email-content" style="padding:32px 36px;color:#565e68;font-family:Arial,sans-serif;font-size:15px;line-height:1.75;">
+                                @yield('body')
+                            </td></tr></table>
+                        @endif
 
                         {{-- ─── FOOTER ─── --}}
-                        @yield('footer')
+                        @hasSection('footer')
+                            @yield('footer')
+                        @else
+                            <table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #E8DFD2;background:#FBFAF7;">
+                                <tr><td align="center" style="padding:20px 36px;color:#6A6A7A;font-size:12px;">&copy; {{ date('Y') }} {{ env('PROJECT_NAME', 'The Collective') }} | Secure account communications</td></tr>
+                            </table>
+                        @endif
 
                     </td>
                 </tr>

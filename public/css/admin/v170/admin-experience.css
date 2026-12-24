@@ -1,0 +1,68 @@
+/* v1.7 admin-wide UX layer. Loaded after every admin page's existing styles. */
+:root { --admin-focus: #aa7f4e; --admin-border: var(--border-strong); }
+.admin-content { min-width: 0; }
+.admin-content main { max-width: 1920px; margin-inline: auto; min-width: 0; }
+.admin-topbar { gap: 12px; }
+.admin-topbar-left { min-width: 0; }
+.admin-breadcrumb { overflow-wrap: anywhere; }
+.admin-user { min-width: 0; }
+.admin-user-name { overflow-wrap: anywhere; }
+.admin-sidebar--refined .nav-label { margin-top: 20px; letter-spacing: .095em; }
+.admin-sidebar--refined .nav-item { width: 100%; text-align: left; min-height: 42px; }
+.admin-sidebar--refined a.nav-item, .admin-sidebar--refined summary.nav-item { text-decoration: none; }
+.admin-sidebar--refined .nav-item--toggle { list-style: none; cursor: pointer; display: flex; align-items: center; }
+.admin-sidebar--refined summary::-webkit-details-marker { display: none; }
+.admin-sidebar--refined .nav-item__chevron { margin-left: auto; font-size: .73rem; transition: transform .18s ease; }
+.admin-nav-disclosure[open] .nav-item__chevron { transform: rotate(180deg); }
+.admin-sidebar--refined .admin-nav-disclosure__items { display: grid; padding: 3px 0 8px 18px; margin: 0; }
+.admin-sidebar--refined .admin-nav-disclosure__items .nav-item { padding: 10px 12px; font-size: .83rem; min-height: 39px; }
+.admin-sidebar--refined .nav-logout-form { display: block; }
+.admin-sidebar--refined .nav-logout-form button { border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.admin-sidebar--refined .nav-logout-form button:hover { background: var(--gold-dim); }
+:is(.admin-sidebar,.admin-content) :is(a,button,input,textarea,select,summary,[tabindex]):focus-visible,
+.accounts-modal :is(button,input,select):focus-visible { outline: 3px solid var(--admin-focus) !important; outline-offset: 3px; }
+.admin-content :is(input,textarea,select) { max-width: 100%; }
+.admin-content :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]) { color: var(--ink); }
+.admin-content .table-wrap, .admin-content .security-table-wrap, .admin-content .ops-table-wrap { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.admin-content :is(.table-wrap,.security-table-wrap,.ops-table-wrap) table { width: 100%; }
+.admin-content :is(.table-wrap,.security-table-wrap,.ops-table-wrap) th { white-space: nowrap; }
+.admin-content :is(.table-wrap,.security-table-wrap,.ops-table-wrap) td { overflow-wrap: anywhere; }
+.admin-content :is(.settings-form__card,.books-form__card,.security-card,.dashboard__card,.dashboard__chart-card,.orders-index__stat) { min-width: 0; }
+.admin-content :is(.btn,.security-btn) { touch-action: manipulation; }
+.admin-content :is(.btn,.security-btn):disabled { cursor: not-allowed; opacity: .7; }
+.admin-content :is(.flash-message,.security-message,.ops-alert) { max-width: min(96vw, 680px); }
+/* Charts -> three-column panel -> statistics -> operational queues. */
+.dashboard__charts-row--three { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.dashboard__three-col { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.dashboard__stats-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.dashboard__chart-card, .dashboard__card, .dashboard__stat-card { min-width: 0; }
+.dashboard__chart-card canvas { max-width: 100%; }
+@media (max-width: 1180px) {
+  .dashboard__charts-row--three, .dashboard__three-col { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .dashboard__stats-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 800px) {
+  .dashboard__charts-row--three, .dashboard__three-col { grid-template-columns: minmax(0,1fr); }
+  .admin-content main { width: 100%; }
+  .admin-content .form-row { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 640px) {
+  .admin-content { padding: 10px 12px !important; }
+  .admin-content main { padding: 4px 0 22px; }
+  .admin-topbar { min-height: 62px; padding: 8px 8px 8px 40px; }
+  .admin-topbar-left h1 { font-size: clamp(1.05rem,4vw,1.3rem) !important; line-height: 1.3; }
+  .admin-breadcrumb { font-size: .75rem; }
+  .admin-content :is(.btn,.security-btn) { min-height: 40px !important; padding: 9px 13px !important; font-size: .81rem !important; }
+  .admin-content :is(input,select,textarea):not([type="checkbox"]):not([type="radio"]) { min-height: 42px; font-size: 16px; }
+  .admin-content :is(.table-wrap,.security-table-wrap,.ops-table-wrap) th,
+  .admin-content :is(.table-wrap,.security-table-wrap,.ops-table-wrap) td { font-size: .8rem !important; padding: 10px !important; }
+  .admin-sidebar--refined .nav-item { font-size: .86rem !important; min-height: 42px !important; padding: 10px 12px !important; }
+  .sidebar-toggle { min-width: 38px; min-height: 38px; font-size: 1rem; }
+  .dashboard__stats-grid { grid-template-columns: minmax(0,1fr); }
+  .dashboard__chart-header { flex-wrap: wrap; gap: 10px; }
+  .dashboard__chart-form { max-width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .admin-nav-disclosure .nav-item__chevron { transition: none; } }
+/* Native details handles visibility; override legacy JS submenu collapse styles. */
+.admin-sidebar--refined .admin-nav details.admin-nav-disclosure[open] .nav-submenu { display: grid; max-height: none; overflow: visible; opacity: 1; padding-left: 18px; }
+.admin-sidebar--refined .admin-nav details.admin-nav-disclosure:not([open]) .nav-submenu { display: none; }
