@@ -201,6 +201,7 @@ return [
         'baptism' => (int) env('RATE_LIMIT_BAPTISM', 3),
         'invite' => (int) env('RATE_LIMIT_INVITE', 3),
         'payment' => (int) env('RATE_LIMIT_PAYMENT', 10),
+        'customer_access' => (int) env('RATE_LIMIT_CUSTOMER_ACCESS', 5),
         'api' => (int) env('RATE_LIMIT_API', 60),
     ],
 

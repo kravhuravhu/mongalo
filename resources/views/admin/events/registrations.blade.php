@@ -120,7 +120,7 @@
                                 @endif
 
                                 {{-- ─── MARK AS FREE ─── --}}
-                                @if($event->is_free && $registration->payment_status !== 'free')
+                                @if($event->is_free && !in_array($registration->payment_status, ['free', 'cancelled'], true))
                                     <form method="POST" action="{{ route('admin.events.registrations.update', $registration) }}" class="inline-form">
                                         @csrf
                                         @method('PUT')

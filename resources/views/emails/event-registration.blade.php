@@ -126,6 +126,10 @@
                     </table>
                 @endif
 
+                <p style="font-size:13px;color:#6A6A7A;line-height:1.6;text-align:center;">
+                    Need to review or change a free booking? <a href="{{ route('customer.index') }}" style="color:#B8926A;">Manage your booking</a> using your reference and email address.
+                </p>
+
                 {{-- ─── VIEW EVENT BUTTON ─── --}}
                 <table width="100%" cellpadding="0" cellspacing="0" border="0">
                     <tr>
