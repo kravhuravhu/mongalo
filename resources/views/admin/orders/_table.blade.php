@@ -1,6 +1,6 @@
 @forelse($orders as $order)
-    <tr class="{{ $order->isBatched() ? 'order-row--batched' : '' }}">
-        <td>{{ $loop->iteration }}</td>
+    <tr wire:key="order-row-{{ $order->id }}" class="{{ $order->isBatched() ? 'order-row--batched' : '' }}">
+        <td>{{ $orders->firstItem() + $loop->index }}</td>
         <td>
             <span style="font-family: monospace; font-weight: 600; font-size: 0.85rem; color: var(--ink);">
                 {{ $order->order_number }}
@@ -68,7 +68,7 @@
     </tr>
 @empty
     <tr>
-        <td colspan="8" style="text-align: center; color: var(--muted); padding: 48px;">
+        <td colspan="9" style="text-align: center; color: var(--muted); padding: 48px;">
             <i class="fas fa-shopping-cart" style="font-size: 2rem; display: block; margin-bottom: 16px; opacity: 0.3;"></i>
             No orders found.
         </td>
