@@ -33,12 +33,17 @@
                     </dl>
                 @endif
                 <div class="payment__actions">
-                    @if($order)
-                        {{-- This link opens the catalogue. It does not restore a saved cart. --}}
-                        <a href="{{ route('books.index') }}" class="page__btn page__btn--primary"><i class="fa-solid fa-book" aria-hidden="true"></i> Return to Books</a>
-                    @else
-                        <a href="{{ route('books.index') }}" class="page__btn page__btn--primary"><i class="fa-solid fa-book" aria-hidden="true"></i> Browse Books</a>
+                    @if($order && ($canRetry ?? false))
+                        <form method="POST" action="{{ route('payment.retry', ['order' => $order->order_number]) }}">
+                            @csrf
+                            <button type="submit" class="page__btn page__btn--primary">
+                                <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Retry payment for this order
+                            </button>
+                        </form>
+                        <p class="payment__foot">Uses your existing order and all its items. No second order is created.
+                            Check with your bank first if you think you were charged.</p>
                     @endif
+                    <a href="{{ route('books.index') }}" class="page__btn page__btn--ghost"><i class="fa-solid fa-book" aria-hidden="true"></i> Return to Books</a>
                     <a href="{{ route('contact') }}" class="page__btn page__btn--ghost"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Need Help?</a>
                 </div>
                 <p class="payment__foot"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> If you were charged but didn't receive your download, please contact us.</p>

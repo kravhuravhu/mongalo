@@ -107,6 +107,9 @@ Route::prefix('payment')->name('payment.')->group(function () {
 
     Route::get('/checkout/{gateway}/{order}', [PaymentController::class, 'checkout'])->name('checkout');
 
+    // Session-bound, CSRF-protected recovery reuses the original pending order.
+    Route::post('/retry/{order}', [PaymentController::class, 'retry'])->name('retry');
+
     // ─── RETURN (Success) - Requires CSRF validation ───
     Route::any('/return/{gateway}', [PaymentController::class, 'return'])->name('return');
 

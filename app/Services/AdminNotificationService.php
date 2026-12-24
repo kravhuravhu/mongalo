@@ -123,10 +123,17 @@ class AdminNotificationService
                 'event_id' => $event->id,
             ]);
         } catch (Throwable $e) {
+            // Never log provider response bodies, recipient addresses or credentials.
+            // Numeric codes and configuration validity help diagnose mail rejections.
+            $code = $e->getCode();
             Log::error('Failed to send admin event registration notification', [
                 'registration_id' => $registration->registration_id,
                 'event_id' => $event->id,
                 'failure_class' => class_basename($e),
+                'provider_code' => is_int($code) && $code >= 400 && $code <= 599 ? $code : null,
+                'mail_driver' => config('mail.default'),
+                'admin_recipient_valid' => (bool) filter_var($this->adminEmail, FILTER_VALIDATE_EMAIL),
+                'sender_valid' => (bool) filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL),
             ]);
         }
     }
