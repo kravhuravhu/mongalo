@@ -6,7 +6,6 @@
     padding: 24px;
     background: var(--bg);
     position: relative;
-    overflow: hidden;
 
     /* ─── SUBTLE BACKGROUND ORBS ─── */
     &::before {
