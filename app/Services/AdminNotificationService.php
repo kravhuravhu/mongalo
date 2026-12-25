@@ -24,7 +24,7 @@ class AdminNotificationService
     public function __construct()
     {
         $this->adminEmail = config('app.admin_email');
-        $this->adminName = config('app.admin_name', 'The Collective Admin');
+        $this->adminName = config('app.admin_name', 'Admin');
     }
 
     /* ─── ORDER NOTIFICATION ─── */
@@ -39,10 +39,9 @@ class AdminNotificationService
                 'order_number' => $order->order_number,
             ]);
         } catch (Throwable $e) {
-            Log::error('Failed to send admin order notification', [
+            Log::error('Failed to send admin order notification', array_merge([
                 'order_number' => $order->order_number,
-                'failure_class' => class_basename($e),
-            ]);
+            ], app(AdminMailDiagnostics::class)->failureMetadata($e)));
         }
     }
 
@@ -58,10 +57,9 @@ class AdminNotificationService
                 'baptism_id' => $baptism->id,
             ]);
         } catch (Throwable $e) {
-            Log::error('Failed to send admin baptism notification', [
+            Log::error('Failed to send admin baptism notification', array_merge([
                 'baptism_id' => $baptism->id,
-                'failure_class' => class_basename($e),
-            ]);
+            ], app(AdminMailDiagnostics::class)->failureMetadata($e)));
         }
     }
 
@@ -81,10 +79,9 @@ class AdminNotificationService
                 $adminEmail, new AdminContactNotification($contactMessage), 'admin_contact', 'contact_message', $contactMessage->id
             );
         } catch (\Throwable $e) {
-            Log::error('Failed to send admin contact notification', [
+            Log::error('Failed to send admin contact notification', array_merge([
                 'message_id' => $contactMessage->id,
-                'failure_class' => class_basename($e),
-            ]);
+            ], app(AdminMailDiagnostics::class)->failureMetadata($e)));
         }
     }
 
@@ -100,10 +97,9 @@ class AdminNotificationService
                 'invite_id' => $invite->id,
             ]);
         } catch (Throwable $e) {
-            Log::error('Failed to send admin invite notification', [
+            Log::error('Failed to send admin invite notification', array_merge([
                 'invite_id' => $invite->id,
-                'failure_class' => class_basename($e),
-            ]);
+            ], app(AdminMailDiagnostics::class)->failureMetadata($e)));
         }
     }
 
@@ -123,18 +119,10 @@ class AdminNotificationService
                 'event_id' => $event->id,
             ]);
         } catch (Throwable $e) {
-            // Never log provider response bodies, recipient addresses or credentials.
-            // Numeric codes and configuration validity help diagnose mail rejections.
-            $code = $e->getCode();
-            Log::error('Failed to send admin event registration notification', [
+            Log::error('Failed to send admin event registration notification', array_merge([
                 'registration_id' => $registration->registration_id,
                 'event_id' => $event->id,
-                'failure_class' => class_basename($e),
-                'provider_code' => is_int($code) && $code >= 400 && $code <= 599 ? $code : null,
-                'mail_driver' => config('mail.default'),
-                'admin_recipient_valid' => (bool) filter_var($this->adminEmail, FILTER_VALIDATE_EMAIL),
-                'sender_valid' => (bool) filter_var(config('mail.from.address'), FILTER_VALIDATE_EMAIL),
-            ]);
+            ], app(AdminMailDiagnostics::class)->failureMetadata($e)));
         }
     }
 }
