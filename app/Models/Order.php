@@ -143,14 +143,44 @@ class Order extends Model
         return $this->delivery_type === 'hardcopy';
     }
 
+    /** Keep collection counts and selection in sync with the same database rule. */
+    public function scopeEligibleForCollectionBatch($query)
+    {
+        return $query->where('delivery_type', 'hardcopy')
+            ->whereIn('payment_status', ['free', 'paid'])
+            ->where('fulfillment_status', 'awaiting_collection')
+            ->whereNull('collection_batch_id')
+            ->whereNull('batch_notified_at')
+            ->where(function ($orders) {
+                $orders->where('order_type', 'free_request')
+                    ->orWhere(function ($mixed) {
+                        $mixed->where('order_type', 'mixed')
+                            ->where('payment_status', 'paid')
+                            ->whereHas('items', fn ($items) => $items
+                                ->where('edition', 'hardcopy')->where('is_free', true));
+                    });
+            });
+    }
+
+    public function hasFreeHardcopyItems(): bool
+    {
+        if ($this->relationLoaded('items')) {
+            return $this->items->contains(fn ($item) => $item->edition === 'hardcopy' && (bool) $item->is_free);
+        }
+        return $this->items()->where('edition', 'hardcopy')->where('is_free', true)->exists();
+    }
+
     public function isEligibleForCollectionBatch(): bool
     {
-        return $this->order_type === 'free_request'
-            && $this->delivery_type === 'hardcopy'
+        return $this->delivery_type === 'hardcopy'
             && in_array($this->payment_status, ['free', 'paid'], true)
             && $this->fulfillment_status === 'awaiting_collection'
             && $this->collection_batch_id === null
-            && $this->batch_notified_at === null;
+            && $this->batch_notified_at === null
+            && ($this->order_type === 'free_request'
+                || ($this->order_type === 'mixed'
+                    && $this->payment_status === 'paid'
+                    && $this->hasFreeHardcopyItems()));
     }
 
     public function isDigital(): bool

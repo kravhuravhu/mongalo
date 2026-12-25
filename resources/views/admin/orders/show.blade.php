@@ -112,7 +112,13 @@
 
                         <div class="order-show__fulfillment">
                             <span class="order-show__fulfillment-label">Fulfillment status:</span>
-                            <span class="order-show__fulfillment-value">{{ str_replace('_', ' ', ucfirst($order->fulfillment_status)) }}</span>
+                            @if($order->payment_status === 'pending')
+                                <span class="order-show__fulfillment-value">Payment unresolved (Pending) - fulfillment on hold</span>
+                            @elseif(in_array($order->payment_status, ['failed', 'refunded'], true))
+                                <span class="order-show__fulfillment-value">Payment {{ ucfirst($order->payment_status) }} - fulfillment blocked</span>
+                            @else
+                                <span class="order-show__fulfillment-value">{{ str_replace('_', ' ', ucfirst($order->fulfillment_status)) }}</span>
+                            @endif
                         </div>
 
                         @if($order->tracking_number)

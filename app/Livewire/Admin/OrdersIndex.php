@@ -110,7 +110,7 @@ class OrdersIndex extends Component
             'failed' => Order::where('payment_status', 'failed')->count(),
             'refunded' => Order::where('payment_status', 'refunded')->count(),
             'awaiting_shipment' => Order::whereIn('fulfillment_status', ['awaiting_shipment', 'awaiting_address'])->count(),
-            'awaiting_collection' => Order::where('fulfillment_status', 'awaiting_collection')->count(),
+            'awaiting_collection' => Order::eligibleForCollectionBatch()->count(),
         ];
 
         $filters = [

@@ -42,6 +42,12 @@ class AdminAccountExperienceTest extends TestCase
             $table->timestamp('batch_notified_at')->nullable();
             $table->timestamps();
         });
+        Schema::create('order_items', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('order_id');
+            $table->string('edition')->default('digital');
+            $table->boolean('is_free')->default(false);
+        });
         Schema::create('contact_messages', function (Blueprint $table) {
             $table->id();
             $table->string('status')->nullable();
@@ -58,7 +64,7 @@ class AdminAccountExperienceTest extends TestCase
     protected function tearDown(): void
     {
         Setting::flushCache();
-        foreach (['invite_requests', 'contact_messages', 'orders', 'settings', 'admins'] as $table) {
+        foreach (['invite_requests', 'contact_messages', 'order_items', 'orders', 'settings', 'admins'] as $table) {
             Schema::dropIfExists($table);
         }
         parent::tearDown();

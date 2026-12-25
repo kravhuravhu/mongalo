@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Models\Order;
+use App\Models\OrderItem;
 use Tests\TestCase;
 
 class OrderCollectionEligibilityTest extends TestCase
@@ -50,5 +51,34 @@ class OrderCollectionEligibilityTest extends TestCase
         $order = $this->requestOrder();
         $order->payment_status = 'paid';
         $this->assertTrue($order->isEligibleForCollectionBatch());
+    }
+
+    public function test_mixed_order_needs_confirmed_payment_and_free_hardcopy(): void
+    {
+        $mixed = new Order([
+            'order_type' => 'mixed',
+            'delivery_type' => 'hardcopy',
+            'payment_status' => 'paid',
+            'fulfillment_status' => 'awaiting_collection',
+        ]);
+        $mixed->setRelation('items', collect([
+            new OrderItem(['edition' => 'digital', 'is_free' => false]),
+            new OrderItem(['edition' => 'hardcopy', 'is_free' => true]),
+        ]));
+        $this->assertTrue($mixed->isEligibleForCollectionBatch());
+
+        foreach (['pending', 'refunded', 'failed'] as $status) {
+            $mixed->payment_status = $status;
+            $this->assertFalse($mixed->isEligibleForCollectionBatch());
+        }
+        $mixed->payment_status = 'paid';
+        $mixed->setRelation('items', collect([new OrderItem(['edition' => 'hardcopy', 'is_free' => false])]));
+        $this->assertFalse($mixed->isEligibleForCollectionBatch());
+        $mixed->setRelation('items', collect([new OrderItem(['edition' => 'hardcopy', 'is_free' => true])]));
+        $mixed->fulfillment_status = 'awaiting_shipment';
+        $this->assertFalse($mixed->isEligibleForCollectionBatch());
+        $mixed->fulfillment_status = 'awaiting_collection';
+        $mixed->collection_batch_id = 12;
+        $this->assertFalse($mixed->isEligibleForCollectionBatch());
     }
 }

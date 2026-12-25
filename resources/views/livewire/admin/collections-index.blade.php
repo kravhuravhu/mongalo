@@ -103,10 +103,10 @@
                             <td><strong>{{ $req->buyer_name }}</strong><br><small>{{ $req->buyer_email }}</small></td>
                             <td>{{ $req->collection_location ?: 'Not specified' }}</td>
                             <td>
-                                @forelse($req->items->where('edition', 'hardcopy') as $item)
+                                @forelse($req->items->filter(fn ($item) => $item->edition === 'hardcopy' && $item->is_free) as $item)
                                     <div>{{ $item->title }} x {{ $item->quantity }}</div>
                                 @empty
-                                    <span>{{ $req->book->title ?? 'Hardcopy request' }}</span>
+                                    <span>{{ $req->order_type === 'free_request' ? ($req->book->title ?? 'Hardcopy request') : 'No free hardcopies' }}</span>
                                 @endforelse
                             </td>
                             <td>
@@ -116,8 +116,10 @@
                                     <span class="badge badge-completed">Collected</span>
                                 @elseif($req->isBatched())
                                     <span class="badge badge-contacted">Batch sent</span>
-                                @else
+                                @elseif($eligible)
                                     <span class="badge badge-pending">Awaiting batch</span>
+                                @else
+                                    <span class="badge badge-pending">Not eligible for collection</span>
                                 @endif
                             </td>
                             <td>{{ $req->created_at?->format('d M Y') }}</td>

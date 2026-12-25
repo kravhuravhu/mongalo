@@ -38,11 +38,7 @@ final class AdminOperationsOverview
                 ->whereIn('fulfillment_status', ['awaiting_shipment', 'awaiting_address'])
                 ->where('created_at', '<=', now()->subHours(48))->count(),
                 'admin.orders.index', 'truck', 'Paid hardcopies needing attention', ['fulfillment' => 'overdue_shipment']);
-            $add('Free collections to schedule', Order::query()
-                ->where('order_type', 'free_request')->where('delivery_type', 'hardcopy')
-                ->whereIn('payment_status', ['paid', 'free'])
-                ->where('fulfillment_status', 'awaiting_collection')
-                ->whereNull('collection_batch_id')->whereNull('batch_notified_at')->count(),
+            $add('Free collections to schedule', Order::eligibleForCollectionBatch()->count(),
                 'admin.orders.collections', 'box-open', 'Eligible requests awaiting a batch');
             $add('Collection pickup overdue 48h+', Order::query()
                 ->where('fulfillment_status', 'ready_for_collection')
