@@ -24,6 +24,12 @@ class AdminOperationsOverviewTest extends TestCase
             $table->timestamp('batch_notified_at')->nullable();
             $table->timestamps();
         });
+        Schema::create('order_items', function (Blueprint $table) {
+            $table->id();
+            $table->unsignedBigInteger('order_id');
+            $table->string('edition')->default('digital');
+            $table->boolean('is_free')->default(false);
+        });
         Schema::create('events', function (Blueprint $table) {
             $table->id();
             $table->date('date');
@@ -62,7 +68,7 @@ class AdminOperationsOverviewTest extends TestCase
     protected function tearDown(): void
     {
         foreach (['notification_attempts', 'baptism_requests', 'invite_requests', 'contact_messages',
-            'event_registrations', 'events', 'orders'] as $table) {
+            'event_registrations', 'events', 'order_items', 'orders'] as $table) {
             Schema::dropIfExists($table);
         }
         parent::tearDown();
@@ -109,6 +115,23 @@ class AdminOperationsOverviewTest extends TestCase
         $cards = app(AdminOperationsOverview::class)->cards($this->role('orders_manager'));
         $shipping = collect($cards)->firstWhere('label', 'Shipments waiting 48h+');
         $this->assertSame(1, $shipping['count']);
+    }
+
+    public function test_collection_count_includes_paid_mixed_with_free_hardcopy_only(): void
+    {
+        $paid = DB::table('orders')->insertGetId([
+            'order_type' => 'mixed', 'payment_status' => 'paid', 'delivery_type' => 'hardcopy',
+            'fulfillment_status' => 'awaiting_collection', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $pending = DB::table('orders')->insertGetId([
+            'order_type' => 'mixed', 'payment_status' => 'pending', 'delivery_type' => 'hardcopy',
+            'fulfillment_status' => 'awaiting_collection', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        foreach ([$paid, $pending] as $id) {
+            DB::table('order_items')->insert(['order_id' => $id, 'edition' => 'hardcopy', 'is_free' => true]);
+        }
+        $cards = app(AdminOperationsOverview::class)->cards($this->role('orders_manager'));
+        $this->assertSame(1, collect($cards)->firstWhere('label', 'Free collections to schedule')['count']);
     }
 
     public function test_only_full_administrators_have_notification_monitor_access(): void

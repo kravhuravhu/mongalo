@@ -82,7 +82,7 @@
                                 Books in Your Request
                             </h4>
                             @foreach($items as $item)
-                                @if($item->edition === 'hardcopy')
+                                @if($item->edition === 'hardcopy' && $item->is_free)
                                     <p style="margin: 4px 0; font-size: 13px; color: #0A1F33;">
                                         &bull; <strong>{{ $item->title }}</strong> &times; {{ $item->quantity }}
                                     </p>

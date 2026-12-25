@@ -62,6 +62,7 @@ class LivewireOrdersIndexTest extends TestCase
             $table->unsignedBigInteger('order_id');
             $table->string('title');
             $table->string('edition')->default('digital');
+            $table->boolean('is_free')->default(false);
             $table->timestamps();
         });
         Schema::create('collection_batches', function (Blueprint $table) {

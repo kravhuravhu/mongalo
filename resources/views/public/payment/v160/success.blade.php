@@ -1,6 +1,6 @@
 @extends('layouts.v160.app')
 
-@section('title', 'Order Confirmed · ' . env('PROJECT_NAME', 'The Collective'))
+@section('title', 'Order Status | ' . config('app.project_name', 'Arthur Mongalo Ministry'))
 
 @section('page-class', 'page-payment')
 
@@ -13,6 +13,8 @@
     @php
         $paid = in_array($order->payment_status, ['paid', 'free'], true);
         $isFreeReq = $order->payment_status === 'free';
+        $refunded = $order->payment_status === 'refunded';
+        $failed = $order->payment_status === 'failed';
         $items = $order->items;
         $digitalItems = $items->filter(fn ($i) => $i->edition === 'digital' && $i->download_token);
         $hasCollectionItems = $items->contains(fn ($i) => $i->is_free && $i->edition === 'hardcopy');
@@ -27,7 +29,11 @@
                 </span>
 
                 <h1 class="payment__title">
-                    @if($isFreeReq && $hasCollectionItems)
+                    @if($refunded)
+                        Refund Recorded
+                    @elseif($failed)
+                        Payment Not Completed
+                    @elseif($isFreeReq && $hasCollectionItems)
                         Request Confirmed
                     @elseif($isFreeReq)
                         Your Free Resources
@@ -38,7 +44,11 @@
                     @endif
                 </h1>
                 <p class="payment__text">
-                    @if($isFreeReq && !$hasCollectionItems)
+                    @if($refunded)
+                        Order <strong>{{ $order->order_number }}</strong> is recorded as refunded in our system. If your money has not arrived, please contact support and verify the refund directly with your payment provider.
+                    @elseif($failed)
+                        Payment for order <strong>{{ $order->order_number }}</strong> was not completed. Check your payment account before attempting another checkout.
+                    @elseif($isFreeReq && !$hasCollectionItems)
                         Thank you! Your free resources are ready to download below.
                     @elseif($isFreeReq)
                         Thank you for your request! We have received your free resource selection and <strong>will get back to you with the next collection details</strong>.
@@ -55,7 +65,7 @@
                 {{-- ─── ORDER DETAILS ─── --}}
                 <dl class="payment__details">
                     <div><dt>Order Number</dt><dd class="payment__mono">{{ $order->order_number }}</dd></div>
-                    <div><dt>Amount Paid</dt><dd class="payment__gold">{{ $order->amount > 0 ? money($order->amount) : 'Free' }}</dd></div>
+                    <div><dt>{{ $paid ? 'Amount Paid' : 'Order Total' }}</dt><dd class="payment__gold">{{ $order->amount > 0 ? money($order->amount) : 'Free' }}</dd></div>
                     <div><dt>Status</dt><dd><span class="payment__badge {{ $paid ? 'payment__badge--ok' : 'payment__badge--wait' }}">{{ ucfirst($order->payment_status) }}</span></dd></div>
                     @if($items->isNotEmpty())
                         @foreach($items as $item)
@@ -66,6 +76,15 @@
                         @endforeach
                     @elseif($book)
                         <div><dt>Book</dt><dd>{{ $book->title }}</dd></div>
+                    @endif
+                    @if($order->isHardcopy() && (float) $order->shipping_fee > 0)
+                        <div><dt>Shipping / Delivery</dt><dd>{{ money($order->shipping_fee) }}</dd></div>
+                    @endif
+                    @if($order->delivery_region)
+                        <div><dt>Delivery Region</dt><dd>{{ $order->shipping_region_label }}</dd></div>
+                    @endif
+                    @if($order->tracking_number)
+                        <div><dt>Tracking Number</dt><dd>{{ $order->tracking_number }}</dd></div>
                     @endif
                     @if($order->collection_location)
                         <div><dt>Your Area</dt><dd>{{ $order->collection_location }}</dd></div>
@@ -80,7 +99,7 @@
                                 <i class="fa-solid fa-download" aria-hidden="true"></i> Download {{ $dItem->title }}
                             </a>
                         @endforeach
-                    @elseif($book && $book->book_file)
+                    @elseif($items->isEmpty() && $order->isDigital() && $book && $book->book_file)
                         <a href="{{ route('payment.download', $order->download_token) }}" class="page__btn page__btn--primary page__btn--block" download>
                             <i class="fa-solid fa-download" aria-hidden="true"></i> Download Book Now
                         </a>
@@ -90,11 +109,22 @@
                             <i class="fa-solid fa-box" aria-hidden="true"></i>
                             <span><strong>Printed Free Resources Requested:</strong> Thank you for your request. We will email you with the next collection location and time.</span>
                         </div>
+                    @elseif($order->isHardcopy())
+                        <div class="payment__notice">
+                            <i class="fa-solid fa-truck" aria-hidden="true"></i>
+                            <span><strong>Physical delivery:</strong> Your order is being handled for delivery. Check the tracking information above when available.</span>
+                        </div>
                     @endif
                 @else
                     <div class="payment__notice">
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-                        <span><strong>Your download will be available once payment is confirmed.</strong><br>You will receive an email confirmation shortly.</span>
+                        @if($refunded)
+                            <span>Download access has been disabled because the order is recorded as refunded.</span>
+                        @elseif($failed)
+                            <span>This payment did not complete. Please contact support if your bank shows a charge.</span>
+                        @else
+                            <span><strong>Your download will be available once payment is confirmed.</strong><br>Please check your payment status before retrying.</span>
+                        @endif
                     </div>
                     <span class="page__btn page__btn--ghost page__btn--block payment__disabled"><i class="fa-solid fa-download" aria-hidden="true"></i> Download Unavailable</span>
                 @endif
@@ -105,9 +135,11 @@
                 
                 <p class="payment__foot">
                     @if($paid)
-                        <i class="fa-solid fa-envelope" aria-hidden="true"></i> A confirmation email has been sent to {{ $order->buyer_email }}
+                        <i class="fa-solid fa-envelope" aria-hidden="true"></i> Please check {{ $order->buyer_email }} for your order confirmation.
+                    @elseif($refunded)
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i> A recorded refund does not itself confirm that the payment provider returned the funds.
                     @else
-                        <i class="fa-solid fa-rotate" aria-hidden="true"></i> If you don't receive a confirmation email within 10 minutes, please contact us.
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i> Need assistance? Please contact us with your order number.
                     @endif
                 </p>
             </div>

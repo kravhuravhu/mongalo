@@ -11,7 +11,7 @@
     ];
     $allowedExports = collect($exports)->filter(static fn (array $export) => $can($export['route']));
     $pendingOrders = $can('admin.orders.index') ? \App\Models\Order::where('payment_status', 'pending')->count() : 0;
-    $pendingCollections = $can('admin.orders.collections') ? \App\Models\Order::where('fulfillment_status', 'awaiting_collection')->whereNull('batch_notified_at')->count() : 0;
+    $pendingCollections = $can('admin.orders.collections') ? \App\Models\Order::eligibleForCollectionBatch()->count() : 0;
     $unreadMessages = $can('admin.messages') ? \App\Models\ContactMessage::where('status', 'unread')->count() : 0;
     $pendingInvites = $can('admin.invites') ? \App\Models\InviteRequest::where('status', 'pending')->count() : 0;
     $settingsOpen = request()->routeIs('admin.settings.*', 'admin.security.*', 'admin.admins.*', 'admin.notifications.*', 'admin.cache.*');

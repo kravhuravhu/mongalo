@@ -62,6 +62,7 @@ class LivewireCollectionsRegistrationsTest extends TestCase
             $table->unsignedBigInteger('order_id');
             $table->string('title');
             $table->string('edition')->default('hardcopy');
+            $table->boolean('is_free')->default(false);
             $table->unsignedInteger('quantity')->default(1);
             $table->timestamps();
         });
@@ -184,6 +185,28 @@ class LivewireCollectionsRegistrationsTest extends TestCase
             ->assertViewHas('requests', fn ($requests) => $requests->total() === 1)
             ->call('clearFilters')
             ->assertViewHas('requests', fn ($requests) => $requests->total() === 2);
+    }
+
+    public function test_paid_mixed_collection_is_selectable_but_unpaid_is_not(): void
+    {
+        $this->signIn('orders_manager');
+        $eligible = $this->order('ORD-MIXED-PAID', 'paid', ['order_type' => 'mixed']);
+        $unpaid = $this->order('ORD-MIXED-UNPAID', 'pending', ['order_type' => 'mixed']);
+        $notFree = $this->order('ORD-MIXED-NOFREE', 'paid', ['order_type' => 'mixed']);
+        foreach ([$eligible, $unpaid] as $id) {
+            DB::table('order_items')->insert([
+                'order_id' => $id, 'title' => 'Free Bible', 'edition' => 'hardcopy',
+                'is_free' => true, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        DB::table('order_items')->insert([
+            'order_id' => $notFree, 'title' => 'Paid Book', 'edition' => 'hardcopy',
+            'is_free' => false, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        Livewire::test(CollectionsIndex::class)
+            ->assertViewHas('pendingCount', fn ($count) => $count === 1)
+            ->call('selectVisible')
+            ->assertSet('selectedIds', [(string) $eligible]);
     }
 
     public function test_collection_state_filter_and_pagination(): void

@@ -263,9 +263,7 @@ class OrderController extends Controller
             ->orderByDesc('created_at')
             ->paginate(30);
 
-        $pendingCount = Order::where('fulfillment_status', 'awaiting_collection')
-            ->whereNull('batch_notified_at')
-            ->count();
+        $pendingCount = Order::eligibleForCollectionBatch()->count();
         $batchedCount = Order::whereNotNull('batch_notified_at')->count();
 
         $locations = Order::whereNotNull('collection_location')
@@ -372,6 +370,10 @@ class OrderController extends Controller
     {
         if (!in_array($order->payment_status, ['paid', 'free'], true)) {
             return back()->with('error', 'Cannot mark an unpaid or failed order as collected.');
+        }
+        if ($order->fulfillment_status !== 'ready_for_collection'
+            || $order->collection_batch_id === null || $order->batch_notified_at === null) {
+            return back()->with('error', 'A confirmed collection notice is required before handover.');
         }
 
         $order->update([
