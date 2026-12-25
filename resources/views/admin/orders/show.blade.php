@@ -30,19 +30,34 @@
                     {{ $order->created_at->format('F d, Y g:i A') }}
                 </span>
             </div>
-            <form method="POST" action="{{ route('admin.orders.update', $order) }}" class="status-update-form">
-                @csrf
-                @method('PUT')
-                <select name="payment_status" class="orders-detail__status-select" onchange="this.form.submit()">
-                    <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Pending</option>
-                    <option value="paid" {{ $order->payment_status === 'paid' ? 'selected' : '' }}>Paid</option>
-                    <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Failed</option>
-                    <option value="refunded" {{ $order->payment_status === 'refunded' ? 'selected' : '' }}
-                        {{ ($order->isFreeRequest() || $order->payment_status !== 'paid' || (float) $order->amount <= 0 || empty($order->transaction_id)) ? 'disabled' : '' }}>
-                        Refunded
-                    </option>
-                </select>
-            </form>
+            @if($order->payment_status === 'refunded')
+                <div>
+                    <span class="badge badge-refunded">Refunded (existing record)</span>
+                    <p class="orders-detail__created-at" style="max-width:320px;margin:8px 0 0;">
+                        Historical refund status. Verify the actual money movement in the payment provider.
+                    </p>
+                </div>
+            @elseif($order->payment_status === 'free')
+                <span class="badge badge-free">Free request</span>
+            @else
+                <div>
+                    <form method="POST" action="{{ route('admin.orders.update', $order) }}" class="status-update-form">
+                        @csrf
+                        @method('PUT')
+                        <select name="payment_status" class="orders-detail__status-select" onchange="this.form.submit()">
+                            <option value="pending" {{ $order->payment_status === 'pending' ? 'selected' : '' }}>Pending</option>
+                            <option value="paid" {{ $order->payment_status === 'paid' ? 'selected' : '' }}>Paid</option>
+                            <option value="failed" {{ $order->payment_status === 'failed' ? 'selected' : '' }}>Failed</option>
+                        </select>
+                    </form>
+                    @if($order->payment_status === 'paid')
+                        <p class="orders-detail__created-at" style="max-width:320px;margin:8px 0 0;">
+                            Refunds must be completed and independently verified in the payment provider.
+                            This form does not issue or confirm a refund.
+                        </p>
+                    @endif
+                </div>
+            @endif
         </div>
 
         <div class="orders-detail__body">

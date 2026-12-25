@@ -113,19 +113,37 @@ class OrderController extends Controller
         $oldStatus = $order->payment_status;
         $newStatus = $request->payment_status;
 
-        if ($order->isFreeRequest() && in_array($newStatus, ['paid', 'refunded'], true)) {
-            return back()->with('error', 'Free requests cannot be marked as paid or refunded.');
+        // The admin dropdown cannot execute or verify provider refunds. A payment
+        // reference, an admin assertion, or a redirect is not refund evidence.
+        // Fail closed until an independently verified provider reconciliation
+        // flow is introduced. Preserve previously recorded refunds unchanged.
+        if ($newStatus === 'refunded' || $oldStatus === 'refunded') {
+            Log::warning('Unverified admin refund status change blocked', [
+                'order_number' => $order->order_number,
+                'admin_id' => session('admin_id'),
+                'previous_status' => $oldStatus,
+                'requested_status' => $newStatus,
+            ]);
+
+            $message = 'Refunds must be completed and independently verified with the payment provider. '
+                . 'This admin form cannot issue or confirm a refund; the order status was not changed.';
+
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                    'status' => $oldStatus,
+                ], 422);
+            }
+
+            return back()->with('error', $message);
         }
 
-        if ($newStatus === 'refunded' && (
-            $oldStatus !== 'paid'
-            || (float) $order->amount <= 0
-            || empty($order->transaction_id)
-        )) {
-            return back()->with('error', 'Only a confirmed paid order with a transaction reference can be refunded.');
+        if ($order->isFreeRequest() && $newStatus === 'paid') {
+            return back()->with('error', 'Free requests cannot be marked as paid.');
         }
 
-        if (in_array($newStatus, ['failed', 'refunded'], true)
+        if ($newStatus === 'failed'
             && in_array($order->fulfillment_status, ['shipped', 'delivered', 'ready_for_collection', 'collected'], true)) {
             return back()->with('error', 'This order has already entered fulfillment. Review the exception before changing payment status.');
         }
