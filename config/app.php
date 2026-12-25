@@ -15,6 +15,7 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
     'public_url' => env('PUBLIC_URL', env('APP_URL', 'http://localhost')),
+    'project_name' => env('PROJECT_NAME', 'Arthur Mongalo Ministry'),
 
     /*
     |--------------------------------------------------------------------------

@@ -4,7 +4,7 @@
 
 @section('header')
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0A1F33;padding:32px 36px 28px;border-bottom:4px solid #B8926A;">
-    <tr><td style="font-family:Georgia,serif;font-size:21px;font-weight:700;color:#ffffff;">{{ env('PROJECT_NAME', 'The Collective') }} <span style="color:#B8926A;">| Secure Access</span></td></tr>
+    <tr><td style="font-family:Georgia,serif;font-size:21px;font-weight:700;color:#ffffff;">{{ config('app.project_name') }} <span style="color:#B8926A;">| Secure Access</span></td></tr>
 </table>
 @endsection
 
@@ -24,5 +24,5 @@
 @endsection
 
 @section('footer')
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="padding:20px 36px;background:#FBFAF7;border-top:1px solid #E8DECE;"><tr><td style="font-size:12px;color:#6A6A7A;text-align:center;">&copy; {{ date('Y') }} {{ env('PROJECT_NAME', 'The Collective') }} | Account Service</td></tr></table>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="padding:20px 36px;background:#FBFAF7;border-top:1px solid #E8DECE;"><tr><td style="font-size:12px;color:#6A6A7A;text-align:center;">&copy; {{ date('Y') }} {{ config('app.project_name') }} | Account Service</td></tr></table>
 @endsection
