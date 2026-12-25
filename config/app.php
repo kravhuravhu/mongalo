@@ -149,6 +149,7 @@ return [
     |
     */
     'admin_email' => env('ADMIN_EMAIL', env('MAIL_FROM_ADDRESS', 'admin@example.com')),
+    'admin_email_explicit' => filled(env('ADMIN_EMAIL')),
     'admin_name' => env('ADMIN_NAME', 'Admin'),
 
     /*
