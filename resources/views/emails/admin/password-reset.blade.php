@@ -9,7 +9,7 @@
                 <table width="100%" cellpadding="0" cellspacing="0" border="0">
                     <tr>
                         <td style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 20px; color: #ffffff; margin: 0;">
-                            {{ env('PROJECT_NAME', 'The Collective') }}
+                            {{ config('app.project_name') }}
                             <span style="color: #B8926A;">· Password Reset</span>
                         </td>
                     </tr>
@@ -54,7 +54,7 @@
         <tr>
             <td>
                 <p style="font-size: 11px; color: #6A6A7A; margin: 0 0 4px 0;">
-                    &copy; {{ date('Y') }} {{ env('PROJECT_NAME', 'The Collective') }} &middot; Gauteng, South Africa
+                    &copy; {{ date('Y') }} {{ config('app.project_name') }} &middot; Gauteng, South Africa
                 </p>
                 <p style="font-size: 11px; color: #6A6A7A; margin: 0;">
                     <a href="mailto:{{ config('app.admin_email') }}" style="color: #B8926A; text-decoration: none;">{{ config('app.admin_email') }}</a>

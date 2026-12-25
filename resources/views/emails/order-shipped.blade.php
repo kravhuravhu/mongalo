@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Order Shipped</title>
+    <title>Order Shipped | {{ config('app.project_name') }}</title>
 </head>
 <body style="margin: 0; padding: 0; background: #F7F4EE; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #1A1A2E; line-height: 1.6;">
 
@@ -16,11 +16,11 @@
                     {{-- ─── HEADER ─── --}}
                     <tr>
                         <td style="background: linear-gradient(135deg, #0A1F33 0%, #1A3A5C 100%); padding: 40px 32px; text-align: center;">
-                            <div style="font-family: 'Playfair Display', serif; font-weight: 800; font-size: 28px; color: #FFFFFF; letter-spacing: -0.03em; line-height: 1;">
-                                IN<span style="color: #B8926A;">.</span>iN
+                            <div style="font-family: 'Playfair Display', Georgia, serif; font-weight: 700; font-size: 23px; color: #FFFFFF; line-height: 1.25;">
+                                {{ config('app.project_name') }}
                             </div>
-                            <div style="font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 500; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(255, 255, 255, 0.5); margin-top: 8px;">
-                                In Him · In You · In Us
+                            <div style="font-family: 'Montserrat', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255, 255, 255, 0.75); margin-top: 8px;">
+                                Order &middot; Shipping Update
                             </div>
                         </td>
                     </tr>
@@ -34,7 +34,7 @@
                             </div>
 
                             <h1 style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 24px; line-height: 1.2; color: #0A1F33; margin: 0 0 16px; letter-spacing: -0.02em;">
-                                Your book has been received!
+                                Your order is on its way!
                             </h1>
 
                             <p style="font-size: 15px; line-height: 1.7; color: #6A6A7A; margin: 0 0 16px;">
@@ -134,7 +134,7 @@
                 </table>
 
                 <p style="font-size: 11px; color: #9A9AAE; margin: 20px 0 0;">
-                    {{ env('PROJECT_NAME', 'IN.iN') }} · Gauteng, South Africa
+                    {{ config('app.project_name') }} &middot; Gauteng, South Africa
                 </p>
 
             </td>
