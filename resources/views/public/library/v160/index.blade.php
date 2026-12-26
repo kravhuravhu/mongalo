@@ -8,7 +8,7 @@
 @section('page-class', 'page-library')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ secure_asset('css/v160/library.css') }}">
+    <link rel="stylesheet" href="{{ secure_asset('css/v160/library.css') }}?v=34">
 @endpush
 
 @section('content')
@@ -456,6 +456,15 @@
                     @endif
                     <div class="library__cart-list" id="libraryCartList"></div>
                     <p class="library__cart-empty" id="libraryCartEmpty">Your cart is empty. Add paid books or free resources to request them together.</p>
+                    <div class="library__draft-recovery" id="cartDraftRecovery" hidden>
+                        <strong>Saved book selections found</strong>
+                        <p>These items were saved in this browser for up to 48 hours. They are not a payment or an order. Restoring will create an editable cart, not resume or cancel an earlier payment. <strong>If you may have paid, check your bank and order status before another checkout.</strong></p>
+                        <div class="library__draft-actions">
+                            <button type="button" id="cartDraftRestore">Restore saved items</button>
+                            <button type="button" id="cartDraftDiscard">Discard saved items</button>
+                        </div>
+                        <p id="cartDraftMessage" role="status" aria-live="polite"></p>
+                    </div>
                 </div>
                 <div class="library__modal-body">
                     <p class="library__modal-org">Arthur Mongalo Ministry</p>
@@ -578,7 +587,8 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ secure_asset('js/v160/library.js') }}"></script>
+    <script src="{{ secure_asset('js/v160/cart-draft.js') }}?v=34"></script>
+    <script src="{{ secure_asset('js/v160/library.js') }}?v=34"></script>
 @endpush
 
 @push('schema')

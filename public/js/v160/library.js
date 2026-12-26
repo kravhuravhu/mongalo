@@ -502,6 +502,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const cartGatewayUnavailable = document.getElementById('cartGatewayUnavailable');
     const cartGatewayInputs = cartForm ? cartForm.querySelectorAll('input[name="gateway"]') : [];
     let currentCart = { items: [], item_count: 0, paid_subtotal: 0, needs_shipping_address: false, needs_collection_location: false };
+    // Drafts hold book selections only and never grant access to an existing order.
+    const cartDraft = window.MongaloCartDraft
+        ? window.MongaloCartDraft.create(root, csrfToken, fetchCart) : null;
 
     function csrfToken() {
         return document.querySelector('meta[name="csrf-token"]').content;
@@ -581,7 +584,13 @@ document.addEventListener('DOMContentLoaded', function() {
     function fetchCart() {
         return fetch(root.dataset.cartUrl, { headers: { 'Accept': 'application/json' } })
             .then(function(r) { return r.json(); })
-            .then(function(res) { if (res.success) renderCart(res.cart); return res; });
+            .then(function(res) {
+                if (res.success) {
+                    renderCart(res.cart);
+                    if (cartDraft) cartDraft.fetched(res.cart);
+                }
+                return res;
+            });
     }
 
     function addToCart(bookId, edition, quantity, openAfter) {
@@ -601,6 +610,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             renderCart(res.cart);
+            if (cartDraft) cartDraft.changed(res.cart);
             if (openAfter) {
                 const currentOpen = root.querySelector('.library__modal.is-open');
                 if (currentOpen && currentOpen !== cartModal) closeModal(currentOpen);
@@ -634,16 +644,27 @@ document.addEventListener('DOMContentLoaded', function() {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken(), 'Accept': 'application/json' },
                     body: JSON.stringify({ key: key, quantity: nextQty }),
-                }).then(function(r) { return r.json(); }).then(function(res) { if (res.success) renderCart(res.cart); });
+                }).then(function(r) { return r.json(); }).then(function(res) {
+                    if (res.success) {
+                        renderCart(res.cart);
+                        if (cartDraft) cartDraft.changed(res.cart, key);
+                    }
+                });
                 return;
             }
             const remBtn = e.target.closest('[data-cart-remove]');
             if (remBtn) {
+                const key = remBtn.dataset.cartRemove;
                 fetch(root.dataset.cartRemoveUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrfToken(), 'Accept': 'application/json' },
-                    body: JSON.stringify({ key: remBtn.dataset.cartRemove }),
-                }).then(function(r) { return r.json(); }).then(function(res) { if (res.success) renderCart(res.cart); });
+                    body: JSON.stringify({ key: key }),
+                }).then(function(r) { return r.json(); }).then(function(res) {
+                    if (res.success) {
+                        renderCart(res.cart);
+                        if (cartDraft) cartDraft.changed(res.cart, key);
+                    }
+                });
             }
         });
     }
@@ -693,6 +714,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 if (data.success && data.redirect_url) {
+                    if (cartDraft) cartDraft.checkout(data);
                     redirecting = true;
                     window.location.href = data.redirect_url;
                     return;

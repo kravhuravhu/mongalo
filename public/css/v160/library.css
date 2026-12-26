@@ -1862,3 +1862,40 @@
     color: var(--lib-ink);
     font-size: 12px;
 }
+
+/* Browser-only recovery of book selections after session expiration. */
+.library .library__draft-recovery {
+    margin-top: 14px;
+    padding: 14px;
+    border: 1px solid rgba(39, 50, 74, 0.22);
+    border-radius: 12px;
+    background: #f7f5f2;
+    color: var(--lib-ink);
+    font-size: 13px;
+}
+.library .library__draft-recovery strong { font-weight: 700; }
+.library .library__draft-recovery p { margin: 8px 0; line-height: 1.6; }
+.library .library__draft-recovery .library__draft-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.library .library__draft-actions button {
+    padding: 9px 12px;
+    border: 1px solid var(--lib-indigo);
+    border-radius: 8px;
+    color: var(--lib-indigo);
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+}
+.library .library__draft-actions button:first-child {
+    color: #fff;
+    background: var(--lib-indigo);
+}
+.library .library__draft-actions button:disabled { opacity: .5; cursor: wait; }
+.library .library__draft-actions button:focus-visible {
+    outline: 3px solid var(--lib-gold);
+    outline-offset: 2px;
+}
