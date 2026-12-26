@@ -131,4 +131,32 @@ class CartRecoveryEditTest extends TestCase
             ->assertRedirect(route('payment.success', ['order' => 'ORD-EDIT-123']))
             ->assertSessionMissing('book_cart');
     }
+
+    public function test_new_session_can_rebuild_items_without_reading_previous_order(): void
+    {
+        $this->seedOrder();
+        // The browser draft invokes the normal /cart/add route, not /cart/restore/{order}.
+        $response = $this->withSession(['book_cart' => []])->postJson(route('cart.add'), [
+            'book_id' => 1, 'edition' => 'digital', 'quantity' => 1,
+        ])->assertOk()->assertJsonPath('cart.item_count', 1)
+            ->assertDontSee('buyer@example.test');
+
+        $response->assertSessionHas('book_cart', fn ($cart) => isset($cart['1:digital'])
+            && $cart['1:digital']['quantity'] === 1);
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseHas('orders', ['id' => 5, 'payment_status' => 'pending']);
+    }
+
+    public function test_browser_draft_cannot_add_missing_or_unavailable_books(): void
+    {
+        $this->seedOrder();
+        $this->postJson(route('cart.add'), [
+            'book_id' => 99999, 'edition' => 'digital', 'quantity' => 1,
+        ])->assertUnprocessable();
+        $response = $this->postJson(route('cart.add'), [
+            'book_id' => 1, 'edition' => 'hardcopy', 'quantity' => 1,
+        ])->assertUnprocessable();
+        $response->assertSessionMissing('book_cart');
+        $this->assertDatabaseCount('orders', 1);
+    }
 }

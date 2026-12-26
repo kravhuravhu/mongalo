@@ -146,4 +146,14 @@
         </div>
         <x-v160.page-footer />
     </div>
+    @if($paid)
+        <script>
+            try {
+                if (sessionStorage.getItem('mongalo_checkout_ref_v1') === @json($order->order_number)) {
+                    localStorage.removeItem('mongalo_cart_draft_v1');
+                    sessionStorage.removeItem('mongalo_checkout_ref_v1');
+                }
+            } catch (_error) {}
+        </script>
+    @endif
 @endsection
