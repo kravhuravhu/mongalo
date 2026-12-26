@@ -7,9 +7,11 @@ use App\Mail\OrderConfirmation;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Services\PaymentGateways\YocoGateway;
 use App\Services\PaymentService;
 use App\Services\PhoneService;
 use App\Services\RepeatPurchasePolicy;
+use App\Services\YocoPaymentConfirmationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -256,7 +258,8 @@ class PaymentController extends Controller
             }
             $order->update(['transaction_id' => $result['transaction_id']]);
             if (($result['status'] ?? '') === 'completed') {
-                return redirect()->route('payment.success', ['order' => $orderNumber]);
+                // Verify against Yoco before presenting this as a completed payment.
+                return redirect()->route('payment.return', ['gateway' => 'yoco']);
             }
             return redirect()->away($result['redirect_url']);
         }
@@ -277,14 +280,14 @@ class PaymentController extends Controller
     /* ─── PAYMENT RETURN (SUCCESS) ─── */
     public function return(Request $request, string $gateway)
     {
-        // Yoco's browser return is not proof of payment. Only its signed webhook
-        // and server-to-server checkout lookup can mark an order paid.
+        // The browser redirect is not proof of payment. Confirm via Yoco API.
         if ($gateway === 'yoco') {
             $number = session('payment_order_number');
             $order = is_string($number) ? Order::where('order_number', $number)->first() : null;
             if (!$order || $order->payment_method !== 'yoco') {
                 return redirect()->route('books.index');
             }
+            $this->confirmYocoOrder($order);
             return redirect()->route('payment.success', ['order' => $number]);
         }
         // ─── GET DATA FROM REQUEST ───
@@ -514,10 +517,48 @@ class PaymentController extends Controller
         if ($order->payment_status === 'paid') {
             $this->clearCompletedCart($orderNumber);
         }
+        $bound = $request->session()->get('payment_order_number');
+        $canRefreshYoco = $order->payment_status === 'pending' && $order->payment_method === 'yoco'
+            && is_string($bound) && hash_equals($bound, $orderNumber);
         return view('public.payment.v160.success', [
             'order' => $order,
             'book' => $book,
+            'canRefreshYoco' => $canRefreshYoco,
         ]);
+    }
+
+    /** A same-session, CSRF-protected server-side check; never trusts browser status. */
+    public function refreshYocoStatus(Request $request, string $orderNumber)
+    {
+        $bound = $request->session()->get('payment_order_number');
+        abort_unless(is_string($bound) && hash_equals($bound, $orderNumber), 403);
+        $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        abort_unless($order->payment_method === 'yoco', 404);
+        if ($order->payment_status === 'pending') {
+            $this->confirmYocoOrder($order);
+        }
+        $paid = $order->fresh()->payment_status === 'paid';
+        return redirect()->route('payment.success', ['order' => $orderNumber])->with('info', $paid
+            ? 'Yoco has confirmed your payment.'
+            : 'Yoco has not yet confirmed this payment. Please do not pay again until checked.');
+    }
+
+    private function confirmYocoOrder(Order $order): void
+    {
+        if ($order->payment_status !== 'pending') {
+            return;
+        }
+        $gateway = $this->paymentService->getGateway('yoco');
+        if (!$gateway instanceof YocoGateway) {
+            return;
+        }
+        try {
+            app(YocoPaymentConfirmationService::class)->confirm($order, $gateway);
+        } catch (Throwable $e) {
+            Log::warning('Yoco return verification unavailable', [
+                'order_id' => $order->id, 'failure_class' => class_basename($e),
+            ]);
+        }
     }
 
     /* ─── PAYMENT FAILURE ─── */
@@ -600,6 +641,11 @@ class PaymentController extends Controller
 
         $order = Order::where('download_token', $token)->firstOrFail();
 
+        // Legacy order-level links are only for orders without order items,
+        // and never grant a digital edition to a hardcopy-only purchase.
+        if ($order->items()->exists() || !$order->isDigital()) {
+            abort(403, 'This order has no legacy digital entitlement.');
+        }
         if (!$order->isDownloadable()) {
             abort(403, 'This download link is not available or has expired.');
         }

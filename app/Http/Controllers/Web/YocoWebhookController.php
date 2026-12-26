@@ -3,16 +3,13 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
-use App\Mail\OrderConfirmation;
 use App\Models\Order;
-use App\Services\AdminNotificationService;
 use App\Services\PaymentGateways\YocoGateway;
 use App\Services\PaymentService;
 use App\Services\RefundReconciliationService;
+use App\Services\YocoPaymentConfirmationService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /** Yoco Checkout API webhook. This is intentionally separate from PayFast ITN. */
@@ -72,27 +69,8 @@ class YocoWebhookController extends Controller
             return response('Payment unconfirmed', 503);
         }
 
-        $firstConfirmation = DB::transaction(function () use ($order, $checkoutId) {
-            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
-            if ($locked->payment_status !== 'pending'
-                || $locked->payment_method !== 'yoco'
-                || $locked->transaction_id !== $checkoutId) {
-                return false;
-            }
-            $locked->update(['payment_status' => 'paid']);
-            return true;
-        });
-
-        if ($firstConfirmation) {
-            $paidOrder = $order->fresh();
-            try {
-                Mail::to($paidOrder->buyer_email)->send(new OrderConfirmation($paidOrder));
-            } catch (Throwable $e) {
-                Log::warning('Yoco customer confirmation not accepted', [
-                    'order_id' => $paidOrder->id, 'failure_class' => class_basename($e),
-                ]);
-            }
-            app(AdminNotificationService::class)->notifyNewOrder($paidOrder);
+        if (!app(YocoPaymentConfirmationService::class)->confirm($order, $gateway, $checkout)) {
+            return response('Payment unconfirmed', 503);
         }
         return response('OK', 200);
     }

@@ -110,6 +110,8 @@ Route::prefix('payment')->name('payment.')->group(function () {
 
     // Session-bound, CSRF-protected recovery reuses the original pending order.
     Route::post('/retry/{order}', [PaymentController::class, 'retry'])->name('retry');
+    Route::post('/yoco/status/{order}', [PaymentController::class, 'refreshYocoStatus'])
+        ->middleware('rate.limit:payment')->name('yoco.status');
 
     // ─── RETURN (Success) - Requires CSRF validation ───
     Route::any('/return/{gateway}', [PaymentController::class, 'return'])->name('return');
