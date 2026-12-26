@@ -428,6 +428,8 @@
                             </div>
                             <div class="library__field">
                                 <x-turnstile />
+                                <button type="button" class="library__turnstile-refresh" data-turnstile-refresh>Refresh verification</button>
+                                <p class="library__turnstile-note" data-turnstile-note role="status" aria-live="polite"></p>
                             </div>
                             <div class="library__form-actions">
                                 <button type="submit" class="library__pay" id="buyNowBtn">
@@ -557,6 +559,8 @@
                         @endif
                         <div class="library__field">
                             <x-turnstile />
+                            <button type="button" class="library__turnstile-refresh" data-turnstile-refresh>Refresh verification</button>
+                            <p class="library__turnstile-note" data-turnstile-note role="status" aria-live="polite"></p>
                         </div>
                         <div class="library__form-actions">
                             <button type="submit" class="library__pay" id="cartSubmitBtn">

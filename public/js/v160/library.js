@@ -101,6 +101,59 @@ document.addEventListener('DOMContentLoaded', function() {
     });
     // ─── MODAL CONTROLLER ───
     let lastFocusedTrigger = null;
+
+    // Each modal owns a separate Cloudflare widget. Tokens expire and are single-use.
+    function verificationWidget(form) {
+        return form ? form.querySelector('.cf-turnstile') : null;
+    }
+    function verificationToken(form) {
+        const token = new FormData(form).get('cf-turnstile-response');
+        return typeof token === 'string' ? token.trim() : '';
+    }
+    function refreshVerification(form) {
+        const widget = verificationWidget(form);
+        if (!widget || !window.turnstile) return false;
+        try {
+            if (widget.querySelector('iframe') && typeof window.turnstile.reset === 'function') {
+                window.turnstile.reset(widget);
+            } else if (widget.dataset.sitekey && typeof window.turnstile.render === 'function') {
+                // A widget inside a hidden modal may not have been rendered yet.
+                window.turnstile.render(widget);
+            } else {
+                return false;
+            }
+            return true;
+        } catch (error) {
+            console.warn('Security verification could not be refreshed.');
+            return false;
+        }
+    }
+    function showFormError(container, message) {
+        if (!container) return;
+        container.textContent = '';
+        const alert = document.createElement('div');
+        alert.className = 'library__message-error';
+        alert.setAttribute('role', 'alert');
+        alert.textContent = message;
+        container.appendChild(alert);
+    }
+    function verificationReady(form, container) {
+        if (verificationToken(form)) return true;
+        showFormError(container, 'Complete the security check above before submitting. If it does not appear, select Refresh verification.');
+        const widget = verificationWidget(form);
+        if (widget) widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return false;
+    }
+    root.querySelectorAll('[data-turnstile-refresh]').forEach(function(button) {
+        button.addEventListener('click', function() {
+            const form = button.closest('form');
+            const note = form && form.querySelector('[data-turnstile-note]');
+            if (note) note.textContent = refreshVerification(form)
+                ? 'Security check refreshed. Complete the check before submitting.'
+                : 'The security check is not ready. Check your connection and try again.';
+        });
+    });
+
     function openModal(modal) {
         lastFocusedTrigger = document.activeElement;
         modal.classList.add('is-open');
@@ -110,6 +163,10 @@ document.addEventListener('DOMContentLoaded', function() {
         if (panel) {
             requestAnimationFrame(function() {
                 panel.focus();
+                if (modal.id === 'libraryCartModal') {
+                    const cartCheckout = modal.querySelector('#cartCheckoutForm');
+                    if (cartCheckout && !cartCheckout.hidden) refreshVerification(cartCheckout);
+                }
             });
         }
     }
@@ -280,6 +337,9 @@ document.addEventListener('DOMContentLoaded', function() {
     function showStep(step) {
         detailsView.hidden = step !== 'details';
         checkoutView.hidden = step !== 'checkout';
+        if (step === 'checkout') {
+            requestAnimationFrame(function() { refreshVerification(paymentForm); });
+        }
     }
     function selectEdition(button) {
         editionButtons.forEach(function(btn) {
@@ -359,42 +419,43 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     // ─── PAYMENT FORM SUBMIT ───
+    let paymentInFlight = false;
     function showError(message) {
-        messageDiv.innerHTML = '<div class="library__message-error"><i class="fa-solid fa-circle-exclamation"></i> ' + message + '</div>';
+        showFormError(messageDiv, message);
     }
     function resetSubmit() {
-        if (typeof window.hideAppOverlay === 'function') {
-            window.hideAppOverlay();
-        }
+        if (typeof window.hideAppOverlay === 'function') window.hideAppOverlay();
         submitBtn.disabled = !paymentForm.querySelector('input[name="gateway"]');
         btnText.hidden = false;
         btnLoader.hidden = true;
     }
     paymentForm.addEventListener('submit', function(e) {
         e.preventDefault();
-        if (typeof window.showAppOverlay === 'function') {
-            window.showAppOverlay();
-        }
+        if (paymentInFlight || !verificationReady(paymentForm, messageDiv)) return;
+        paymentInFlight = true;
+        let redirecting = false;
+        if (typeof window.showAppOverlay === 'function') window.showAppOverlay();
         submitBtn.disabled = true;
         btnText.hidden = true;
         btnLoader.hidden = false;
-        messageDiv.innerHTML = '';
-        fetch(this.action, {
+        messageDiv.textContent = '';
+
+        fetch(paymentForm.action, {
             method: 'POST',
             headers: {
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
                 'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest'
+                'X-Requested-With': 'XMLHttpRequest',
             },
-            body: new FormData(this)
+            body: new FormData(paymentForm),
         })
         .then(function(response) { return response.json(); })
         .then(function(data) {
-            if (data.success) {
+            if (data.success && data.redirect_url) {
+                redirecting = true;
                 window.location.href = data.redirect_url;
                 return;
             }
-            resetSubmit();
             if (data.field === 'phone' || data.field === 'email') {
                 const input = document.getElementById('buyer_' + data.field);
                 if (input) {
@@ -405,10 +466,15 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             showError(data.message || 'Something went wrong. Please try again.');
         })
-        .catch(function(error) {
-            console.error('Error:', error);
+        .catch(function() {
+            showError('We could not confirm your checkout. Check whether an order was created before trying again, to avoid a duplicate order.');
+        })
+        .finally(function() {
+            if (redirecting) return;
+            // Even field-validation failures can consume the verification token.
+            refreshVerification(paymentForm);
+            paymentInFlight = false;
             resetSubmit();
-            showError('Payment initiation failed. Please try again.');
         });
     });
 
@@ -603,10 +669,14 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    let cartCheckoutInFlight = false;
     if (cartForm) {
         cartForm.addEventListener('submit', function(e) {
             e.preventDefault();
-            cartMessageEl.innerHTML = '';
+            if (cartCheckoutInFlight || !verificationReady(cartForm, cartMessageEl)) return;
+            cartCheckoutInFlight = true;
+            let redirecting = false;
+            cartMessageEl.textContent = '';
             cartSubmitBtn.disabled = true;
             cartBtnText.hidden = true;
             cartBtnLoader.hidden = false;
@@ -623,31 +693,25 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(function(r) { return r.json(); })
             .then(function(data) {
                 if (data.success && data.redirect_url) {
+                    redirecting = true;
                     window.location.href = data.redirect_url;
                     return;
                 }
-                cartSubmitBtn.disabled = false;
-                cartBtnText.hidden = false;
-                cartBtnLoader.hidden = true;
-                try {
-                    const widget = cartForm.querySelector('.cf-turnstile');
-                    if (window.turnstile && widget && widget.querySelector('iframe')) {
-                        window.turnstile.reset(widget);
-                    }
-                } catch (err) {}
-                cartMessageEl.innerHTML = '<div class="library__message-error"><i class="fa-solid fa-circle-exclamation"></i> ' + (data.message || 'Could not complete checkout. Please check your details.') + '</div>';
+                showFormError(cartMessageEl,
+                    data.message || 'Could not complete checkout. Please check your details.');
             })
             .catch(function() {
-                cartSubmitBtn.disabled = false;
+                showFormError(cartMessageEl,
+                    'We could not confirm your request. Check whether an order was created before submitting again, to avoid a duplicate.');
+            })
+            .finally(function() {
+                if (redirecting) return;
+                // Never reuse a token already sent to the server.
+                refreshVerification(cartForm);
+                cartCheckoutInFlight = false;
                 cartBtnText.hidden = false;
                 cartBtnLoader.hidden = true;
-                try {
-                    const widget = cartForm.querySelector('.cf-turnstile');
-                    if (window.turnstile && widget && widget.querySelector('iframe')) {
-                        window.turnstile.reset(widget);
-                    }
-                } catch (err) {}
-                cartMessageEl.innerHTML = '<div class="library__message-error"><i class="fa-solid fa-circle-exclamation"></i> Request failed. Please try again.</div>';
+                renderCart(currentCart);
             });
         });
     }

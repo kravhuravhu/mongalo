@@ -1838,3 +1838,27 @@
     color: #693b12;
     font-size: 13px;
 }
+
+/* Explicit recovery for Turnstile widgets inside checkout modals. */
+.library .library__turnstile-refresh {
+    display: inline-block;
+    margin-top: 9px;
+    border: 0;
+    padding: 4px 0;
+    background: transparent;
+    color: var(--lib-indigo);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.library .library__turnstile-refresh:focus-visible {
+    outline: 2px solid var(--lib-gold);
+    outline-offset: 3px;
+}
+.library .library__turnstile-note {
+    min-height: 1.2em;
+    margin: 4px 0 0;
+    color: var(--lib-ink);
+    font-size: 12px;
+}

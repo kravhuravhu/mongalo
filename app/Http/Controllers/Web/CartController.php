@@ -238,16 +238,20 @@ class CartController extends Controller
             'phone'                 => 'required|string|max:50',
             'collection_location'   => $cart['needs_collection_location'] ? 'required|string|max:255' : 'nullable|string|max:255',
             'delivery_notes'        => 'nullable|string|max:500',
-            'cf-turnstile-response' => ['required', new Turnstile],
+            'cf-turnstile-response' => ['bail', 'required', new Turnstile],
         ], [], [
             'cf-turnstile-response' => 'human verification',
             'collection_location'   => 'preferred area / collection location',
         ]);
 
         if ($baseValidator->fails()) {
+            $verificationFailed = $baseValidator->errors()->has('cf-turnstile-response');
             return response()->json([
                 'success' => false,
-                'message' => $baseValidator->errors()->first(),
+                'field'   => $verificationFailed ? 'cf-turnstile-response' : null,
+                'message' => $verificationFailed
+                    ? 'Security verification expired or was rejected. Refresh verification and try again.'
+                    : $baseValidator->errors()->first(),
                 'errors'  => $baseValidator->errors(),
             ], 422);
         }
