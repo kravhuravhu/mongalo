@@ -107,3 +107,28 @@ test('expired browser drafts are ignored and cannot be restored', async () => {
     await h.restore();
     assert.equal(h.posts().length, 0);
 });
+
+test('a saved draft accepts thirty hardcopies but rejects quantity above thirty', () => {
+    const h = harness();
+    h.draft.changed({ items: [
+        { book_id: 2, edition: 'hardcopy', quantity: 30 },
+        { book_id: 3, edition: 'hardcopy', quantity: 31 },
+    ] });
+    const draft = JSON.parse(h.stored.get('mongalo_cart_draft_v1'));
+    assert.equal(draft.items.length, 1);
+    assert.equal(draft.items[0].quantity, 30);
+});
+
+test('completed digital resend does not restore that item from the saved draft', () => {
+    const h = harness();
+    h.draft.changed({ items: [
+        { book_id: 2, edition: 'digital', quantity: 1 },
+        { book_id: 3, edition: 'hardcopy', quantity: 2 },
+    ] });
+    h.draft.changed({ items: [
+        { book_id: 3, edition: 'hardcopy', quantity: 2 },
+    ] }, '2:digital');
+    const draft = JSON.parse(h.stored.get('mongalo_cart_draft_v1'));
+    assert.equal(draft.items.length, 1);
+    assert.equal(draft.items[0].book_id, 3);
+});

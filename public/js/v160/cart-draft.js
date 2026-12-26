@@ -13,7 +13,7 @@
         const quantity = edition === 'digital' ? 1 : Number(item && item.quantity);
         if (!Number.isSafeInteger(bookId) || bookId < 1
             || !['digital', 'hardcopy'].includes(edition)
-            || !Number.isInteger(quantity) || quantity < 1 || quantity > 20) return null;
+            || !Number.isInteger(quantity) || quantity < 1 || quantity > 30) return null;
         return { book_id: bookId, edition: edition, quantity: quantity, key: bookId + ':' + edition };
     }
 
