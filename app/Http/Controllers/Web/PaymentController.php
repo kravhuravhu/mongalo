@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
 use Throwable;
+use RyanChandler\LaravelCloudflareTurnstile\Rules\Turnstile;
 
 class PaymentController extends Controller
 {
@@ -37,12 +38,17 @@ class PaymentController extends Controller
             'phone' => 'nullable|string|max:50',
             'gateway' => 'nullable|string|in:payfast,yoco',
             'delivery_type' => 'nullable|in:digital,hardcopy',
+            'cf-turnstile-response' => ['bail', 'required', new Turnstile],
         ]);
 
         if ($validator->fails()) {
+            $verificationFailed = $validator->errors()->has('cf-turnstile-response');
             return response()->json([
                 'success' => false,
-                'message' => $validator->errors()->first(),
+                'field' => $verificationFailed ? 'cf-turnstile-response' : null,
+                'message' => $verificationFailed
+                    ? 'Security verification expired or was rejected. Refresh verification and try again.'
+                    : $validator->errors()->first(),
                 'errors'  => $validator->errors(),
             ], 422);
         }
