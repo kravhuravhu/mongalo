@@ -59,7 +59,7 @@ class AdminPasswordResetPrivacyTest extends TestCase
 
     private function requestReset(string $email)
     {
-        return $this->postJson('http://admin.localhost/forgot-password', ['email' => $email]);
+        return $this->postJson(route('admin.forgot-password'), ['email' => $email]);
     }
 
     public function test_known_and_unknown_admins_get_identical_reset_responses(): void
