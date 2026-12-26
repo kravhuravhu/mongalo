@@ -137,4 +137,51 @@ class YocoWebhookTest extends TestCase
         $this->assertDatabaseHas('orders', ['order_number' => 'ORD-TEST-YOCO', 'payment_status' => 'pending']);
         Mail::assertNothingSent();
     }
+
+    public function test_browser_return_confirms_provider_payment_without_waiting_for_webhook(): void
+    {
+        $this->fakeCheckout();
+        $this->withSession(['payment_order_number' => 'ORD-TEST-YOCO'])
+            ->get(route('payment.return', ['gateway' => 'yoco']))
+            ->assertRedirect(route('payment.success', ['order' => 'ORD-TEST-YOCO']));
+        $this->assertDatabaseHas('orders', ['order_number' => 'ORD-TEST-YOCO', 'payment_status' => 'paid']);
+        Mail::assertSent(OrderConfirmation::class, 1);
+        $this->sendEvent()->assertOk();
+        Mail::assertSent(OrderConfirmation::class, 1);
+    }
+
+    public function test_unconfirmed_return_leaves_order_pending(): void
+    {
+        Http::fake(['https://payments.yoco.com/*' => Http::response([
+            'id' => 'ch_test123', 'status' => 'processing',
+            'amount' => 8050, 'currency' => 'ZAR', 'externalId' => 'ORD-TEST-YOCO',
+        ], 200)]);
+        $this->withSession(['payment_order_number' => 'ORD-TEST-YOCO'])
+            ->get(route('payment.return', ['gateway' => 'yoco']))
+            ->assertRedirect(route('payment.success', ['order' => 'ORD-TEST-YOCO']));
+        $this->assertDatabaseHas('orders', ['order_number' => 'ORD-TEST-YOCO', 'payment_status' => 'pending']);
+        Mail::assertNothingSent();
+    }
+
+    public function test_recheck_requires_same_session_and_valid_provider_amount(): void
+    {
+        $this->post(route('payment.yoco.status', ['order' => 'ORD-TEST-YOCO']))->assertForbidden();
+        Http::assertNothingSent();
+        $this->fakeCheckout(9000);
+        $this->withSession(['payment_order_number' => 'ORD-TEST-YOCO'])
+            ->post(route('payment.yoco.status', ['order' => 'ORD-TEST-YOCO']))
+            ->assertRedirect(route('payment.success', ['order' => 'ORD-TEST-YOCO']));
+        $this->assertDatabaseHas('orders', ['order_number' => 'ORD-TEST-YOCO', 'payment_status' => 'pending']);
+        Mail::assertNothingSent();
+    }
+
+    public function test_recheck_confirms_when_provider_later_completes(): void
+    {
+        $this->fakeCheckout();
+        $this->withSession(['payment_order_number' => 'ORD-TEST-YOCO'])
+            ->post(route('payment.yoco.status', ['order' => 'ORD-TEST-YOCO']))
+            ->assertRedirect(route('payment.success', ['order' => 'ORD-TEST-YOCO']));
+        $this->assertDatabaseHas('orders', ['order_number' => 'ORD-TEST-YOCO', 'payment_status' => 'paid']);
+        Mail::assertSent(OrderConfirmation::class, 1);
+    }
 }

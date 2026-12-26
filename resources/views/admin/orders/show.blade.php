@@ -249,51 +249,55 @@
             </div>
         </div>
 
-        {{-- ─── DOWNLOAD TOKEN ─── --}}
-        <div class="orders-detail__download">
-            <h4><i class="fas fa-link"></i> Download Token</h4>
-            <div class="orders-detail__token">
-                <code>{{ $order->download_token }}</code>
-                <button class="btn btn--secondary btn--sm" onclick="copyToClipboard('{{ $order->download_token }}')" title="Copy token">
-                    <i class="fas fa-copy"></i> Copy
-                </button>
-                <a href="{{ route('payment.download', $order->download_token) }}" target="_blank" class="btn btn--primary btn--sm" title="Test download">
-                    <i class="fas fa-download"></i> Test
-                </a>
+        {{-- Digital item links belong to the order items, not the legacy order token. --}}
+        @if($order->items->contains(fn ($item) => $item->edition === 'digital' && $item->download_token))
+            <div class="orders-detail__download">
+                <h4><i class="fas fa-link"></i> Digital Item Downloads</h4>
+                @foreach($order->items->filter(fn ($item) => $item->edition === 'digital' && $item->download_token) as $item)
+                    <div class="orders-detail__token">
+                        <span>{{ $item->title }}</span>
+                        <a href="{{ route('payment.download', $item->download_token) }}" target="_blank" class="btn btn--primary btn--sm">Test download</a>
+                    </div>
+                @endforeach
+                <span class="orders-detail__download-meta">Item download access follows order payment status and expiry.</span>
             </div>
-            <span class="orders-detail__download-meta">
-                <i class="fas fa-info-circle"></i>
-                Downloads: {{ $order->download_count }}
-                @if($order->expires_at)
-                    · Expires: {{ $order->expires_at->format('M d, Y g:i A') }}
-                @else
-                    · Expired / disabled
-                @endif
-            </span>
-        </div>
-
-        <div class="orders-detail__actions">
-            <form method="POST" action="{{ route('admin.orders.download.refresh', $order) }}">
-                @csrf
-                <button type="submit" class="btn btn--secondary">
-                    <i class="fas fa-rotate"></i> Issue Fresh Download Link
-                </button>
-            </form>
-            <form method="POST" action="{{ route('admin.orders.download.revoke', $order) }}">
-                @csrf
-                <button type="submit" class="btn btn--secondary">
-                    <i class="fas fa-ban"></i> Revoke Download Link
-                </button>
-            </form>
-        </div>
+        @elseif($order->items->isEmpty() && $order->isDigital())
+            <div class="orders-detail__download">
+                <h4><i class="fas fa-link"></i> Legacy Download Token</h4>
+                <div class="orders-detail__token">
+                    <code>{{ $order->download_token }}</code>
+                    <button class="btn btn--secondary btn--sm" onclick="copyToClipboard('{{ $order->download_token }}')" title="Copy token">
+                        <i class="fas fa-copy"></i> Copy
+                    </button>
+                    <a href="{{ route('payment.download', $order->download_token) }}" target="_blank" class="btn btn--primary btn--sm" title="Test download">
+                        <i class="fas fa-download"></i> Test
+                    </a>
+                </div>
+                <span class="orders-detail__download-meta">
+                    Downloads: {{ $order->download_count }}
+                    @if($order->expires_at)
+                        · Expires: {{ $order->expires_at->format('M d, Y g:i A') }}
+                    @else
+                        · Expired / disabled
+                    @endif
+                </span>
+            </div>
+            <div class="orders-detail__actions">
+                <form method="POST" action="{{ route('admin.orders.download.refresh', $order) }}">
+                    @csrf
+                    <button type="submit" class="btn btn--secondary">Issue Fresh Download Link</button>
+                </form>
+                <form method="POST" action="{{ route('admin.orders.download.revoke', $order) }}">
+                    @csrf
+                    <button type="submit" class="btn btn--secondary">Revoke Download Link</button>
+                </form>
+            </div>
+        @endif
 
         {{-- ─── ACTIONS ─── --}}
         <div class="orders-detail__actions">
             <a href="mailto:{{ $order->buyer_email }}" class="btn btn--primary">
                 <i class="fas fa-envelope"></i> Email Buyer
-            </a>
-            <a href="{{ route('payment.download', $order->download_token) }}" target="_blank" class="btn btn--success" style="background: #28A745; color: #fff;">
-                <i class="fas fa-download"></i> Download Book
             </a>
         </div>
     </div>

@@ -17,6 +17,7 @@
         $failed = $order->payment_status === 'failed';
         $items = $order->items;
         $digitalItems = $items->filter(fn ($i) => $i->edition === 'digital' && $i->download_token);
+        $hasDigital = $digitalItems->isNotEmpty() || ($items->isEmpty() && $order->isDigital() && $order->book?->book_file);
         $hasCollectionItems = $items->contains(fn ($i) => $i->is_free && $i->edition === 'hardcopy');
     @endphp
     <div class="page page--payment">
@@ -119,14 +120,27 @@
                     <div class="payment__notice">
                         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                         @if($refunded)
-                            <span>Download access has been disabled because the order is recorded as refunded.</span>
+                            <span>Payment is recorded as refunded. Please contact support if the provider has not returned your funds.</span>
                         @elseif($failed)
                             <span>This payment did not complete. Please contact support if your bank shows a charge.</span>
+                        @elseif($hasDigital)
+                            <span><strong>Digital access will be available only after payment is confirmed.</strong><br>Do not pay again until the previous attempt has been checked.</span>
                         @else
-                            <span><strong>Your download will be available once payment is confirmed.</strong><br>Please check your payment status before retrying.</span>
+                            <span><strong>Your printed-book order is on hold until payment is confirmed.</strong><br>Do not pay again until the previous attempt has been checked.</span>
                         @endif
                     </div>
-                    <span class="page__btn page__btn--ghost page__btn--block payment__disabled"><i class="fa-solid fa-download" aria-hidden="true"></i> Download Unavailable</span>
+                    @if($hasDigital)
+                        <span class="page__btn page__btn--ghost page__btn--block payment__disabled"><i class="fa-solid fa-download" aria-hidden="true"></i> Download Unavailable</span>
+                    @endif
+                    @if(($canRefreshYoco ?? false) && !$refunded && !$failed)
+                        <form method="POST" action="{{ route('payment.yoco.status', ['order' => $order->order_number]) }}">
+                            @csrf
+                            <button type="submit" class="page__btn page__btn--primary page__btn--block">
+                                <i class="fa-solid fa-rotate" aria-hidden="true"></i> Check payment status with Yoco
+                            </button>
+                        </form>
+                        <p class="payment__info">This checks Yoco directly. It does not charge you again.</p>
+                    @endif
                 @endif
                 <div class="payment__actions">
                     <a href="{{ route('books.index') }}" class="page__btn page__btn--ghost"><i class="fa-solid fa-book" aria-hidden="true"></i> Library</a>
