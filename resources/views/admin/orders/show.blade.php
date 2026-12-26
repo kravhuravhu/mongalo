@@ -1,10 +1,13 @@
 @extends('admin.layouts.admin')
 
-@section('title', 'Order ' . $order->order_number . ' | ' . env('PROJECT_NAME', 'The Collective'))
+@section('title', 'Order ' . $order->order_number . ' | ' . config('app.project_name', 'Arthur Mongalo Ministry'))
 @section('page-title', 'Order Details')
 @section('breadcrumb', 'Orders / View')
 
 @section('content')
+@php
+    $verifiedRefundCents = app(\App\Services\RefundReconciliationService::class)->verifiedTotalCents($order);
+@endphp
 
 <div class="orders-detail">
     {{-- ─── HEADER ─── --}}
@@ -32,10 +35,17 @@
             </div>
             @if($order->payment_status === 'refunded')
                 <div>
-                    <span class="badge badge-refunded">Refunded (existing record)</span>
-                    <p class="orders-detail__created-at" style="max-width:320px;margin:8px 0 0;">
-                        Historical refund status. Verify the actual money movement in the payment provider.
-                    </p>
+                    @if($verifiedRefundCents >= (int) round(((float) $order->amount) * 100) && (float) $order->amount > 0)
+                        <span class="badge badge-refunded">Refunded (provider verified)</span>
+                        <p class="orders-detail__created-at" style="max-width:320px;margin:8px 0 0;">
+                            The full refund was reconciled from authenticated payment-provider evidence.
+                        </p>
+                    @else
+                        <span class="badge badge-refunded">Refunded (existing record)</span>
+                        <p class="orders-detail__created-at" style="max-width:320px;margin:8px 0 0;">
+                            Historical refund status. Verify the actual money movement in the payment provider.
+                        </p>
+                    @endif
                 </div>
             @elseif($order->payment_status === 'free')
                 <span class="badge badge-free">Free request</span>
@@ -55,6 +65,12 @@
                             Refunds must be completed and independently verified in the payment provider.
                             This form does not issue or confirm a refund.
                         </p>
+                        @if($verifiedRefundCents > 0)
+                            <p class="orders-detail__created-at" style="max-width:320px;margin:8px 0 0;">
+                                Provider-verified partial refund: R{{ number_format($verifiedRefundCents / 100, 2) }}.
+                                The full order remains paid; review fulfillment manually.
+                            </p>
+                        @endif
                     @endif
                 </div>
             @endif

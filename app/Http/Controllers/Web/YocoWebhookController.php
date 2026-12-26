@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Services\AdminNotificationService;
 use App\Services\PaymentGateways\YocoGateway;
 use App\Services\PaymentService;
+use App\Services\RefundReconciliationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -28,8 +29,25 @@ class YocoWebhookController extends Controller
         if (!is_array($event)) {
             return response('Invalid event', 400);
         }
+        if (in_array(($event['type'] ?? ''), ['refund.succeeded', 'refund.failed'], true)) {
+            // Signature was verified above. Failed events never mark a refund.
+            if (!config('refunds.enabled', false) || $event['type'] === 'refund.failed') {
+                return response('OK', 200);
+            }
+            try {
+                if (app(RefundReconciliationService::class)->recordYocoEvent($event, $gateway)) {
+                    return response('OK', 200);
+                }
+                return response('Refund not verified', 503);
+            } catch (Throwable $e) {
+                Log::warning('Yoco refund verification rejected', [
+                    'failure_class' => class_basename($e),
+                ]);
+                return response('Refund verification unavailable', 503);
+            }
+        }
         if (($event['type'] ?? '') !== 'payment.succeeded') {
-            // No payment state is changed by a cancellation, failure or refund event.
+            // Other notifications cannot change payment state.
             return response('OK', 200);
         }
         $checkoutId = data_get($event, 'payload.metadata.checkoutId');
