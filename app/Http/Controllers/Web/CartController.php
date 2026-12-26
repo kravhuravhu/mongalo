@@ -11,6 +11,7 @@ use App\Models\OrderItem;
 use App\Services\AdminNotificationService;
 use App\Services\PaymentService;
 use App\Services\PhoneService;
+use App\Services\RepeatPurchasePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -49,7 +50,7 @@ class CartController extends Controller
         $request->validate([
             'book_id'  => 'required|exists:books,id',
             'edition'  => 'required|in:digital,hardcopy',
-            'quantity' => 'nullable|integer|min:1|max:20',
+            'quantity' => 'nullable|integer|min:1|max:30',
         ]);
 
         $book = Book::findOrFail($request->book_id);
@@ -75,19 +76,22 @@ class CartController extends Controller
 
         $cart = session('book_cart', []);
         $key = $book->id . ':' . $edition;
-
-        if (isset($cart[$key])) {
-            $cart[$key]['quantity'] = $edition === 'digital'
-                ? 1
-                : min(20, $cart[$key]['quantity'] + $quantity);
-        } else {
-            $cart[$key] = [
-                'key'      => $key,
-                'book_id'  => $book->id,
-                'edition'  => $edition,
-                'quantity' => $quantity,
-            ];
+        $current = (int) ($cart[$key]['quantity'] ?? 0);
+        $newQuantity = $edition === 'digital' ? 1 : $current + $quantity;
+        $maxUnits = app(RepeatPurchasePolicy::class)->maxUnits();
+        $newTotal = $this->cartUnits($cart) - ($current > 0 ? $current : 0) + $newQuantity;
+        if ($newQuantity > $maxUnits || $newTotal > $maxUnits) {
+            return response()->json([
+                'success' => false,
+                'message' => "A checkout can contain at most {$maxUnits} book units in total.",
+            ], 422);
         }
+        $cart[$key] = [
+            'key'      => $key,
+            'book_id'  => $book->id,
+            'edition'  => $edition,
+            'quantity' => $newQuantity,
+        ];
 
         session(['book_cart' => $cart]);
 
@@ -102,7 +106,7 @@ class CartController extends Controller
     {
         $request->validate([
             'key'      => 'required|string',
-            'quantity' => 'required|integer|min:0|max:20',
+            'quantity' => 'required|integer|min:0|max:30',
         ]);
 
         $cart = session('book_cart', []);
@@ -110,10 +114,20 @@ class CartController extends Controller
         $quantity = (int) $request->input('quantity');
 
         if (isset($cart[$key])) {
-            if ($quantity <= 0) {
+            $newQuantity = $quantity <= 0 ? 0
+                : ($cart[$key]['edition'] === 'digital' ? 1 : $quantity);
+            $newTotal = $this->cartUnits($cart) - (int) $cart[$key]['quantity'] + $newQuantity;
+            $maxUnits = app(RepeatPurchasePolicy::class)->maxUnits();
+            if ($newTotal > $maxUnits) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "A checkout can contain at most {$maxUnits} book units in total.",
+                ], 422);
+            }
+            if ($newQuantity === 0) {
                 unset($cart[$key]);
             } else {
-                $cart[$key]['quantity'] = $cart[$key]['edition'] === 'digital' ? 1 : $quantity;
+                $cart[$key]['quantity'] = $newQuantity;
             }
             session(['book_cart' => $cart]);
         }
@@ -176,11 +190,13 @@ class CartController extends Controller
             $key = $id . ':' . $edition;
             // Preserve any edits already made in this browser; never double quantities.
             if (!isset($cart[$key])) {
+                $remaining = app(RepeatPurchasePolicy::class)->maxUnits() - $this->cartUnits($cart);
+                if ($remaining < 1) break;
                 $cart[$key] = [
                     'key' => $key,
                     'book_id' => $id,
                     'edition' => $edition,
-                    'quantity' => $edition === 'digital' ? 1 : max(1, min(20, (int) $item->quantity)),
+                    'quantity' => $edition === 'digital' ? 1 : min($remaining, max(1, (int) $item->quantity)),
                 ];
             }
         }
@@ -215,6 +231,13 @@ class CartController extends Controller
     public function checkout(Request $request)
     {
         $cart = $this->buildCartPayload();
+        $maxUnits = app(RepeatPurchasePolicy::class)->maxUnits();
+        if ($cart['item_count'] > $maxUnits) {
+            return response()->json([
+                'success' => false,
+                'message' => "A checkout can contain at most {$maxUnits} book units in total.",
+            ], 422);
+        }
         $recovery = session('payment_recovery_order_number');
         if (is_string($recovery) && $recovery !== '') {
             $oldOrder = Order::where('order_number', $recovery)->first();
@@ -263,6 +286,47 @@ class CartController extends Controller
                 'message' => $validatedPhone['message'],
                 'field'   => 'phone',
             ], 422);
+        }
+
+        // Resend a still-valid softcopy without charging. For a mixed cart,
+        // remove ONLY the previously owned digital lines and require review
+        // and another checkout submission for the remaining items.
+        $policy = app(RepeatPurchasePolicy::class);
+        $resentKeys = [];
+        foreach ($cart['items'] as $item) {
+            if ($item['edition'] !== 'digital' || $item['is_free']) continue;
+            $book = Book::find($item['book_id']);
+            $access = $book ? $policy->activeDigitalAccess($request->email, $book) : null;
+            if (!$access) continue;
+            try {
+                if (!$policy->resendDigitalAccess($access, $book)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Digital access reminders are temporarily limited. No payment was started.',
+                    ], 429);
+                }
+            } catch (Throwable $e) {
+                Log::warning('Existing digital access reminder could not be sent', [
+                    'failure_class' => class_basename($e),
+                ]);
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The existing access reminder could not be emailed. No payment was started.',
+                ], 503);
+            }
+            $resentKeys[] = $item['key'];
+        }
+        if ($resentKeys !== []) {
+            $raw = session('book_cart', []);
+            foreach ($resentKeys as $key) unset($raw[$key]);
+            session(['book_cart' => $raw]);
+            return response()->json([
+                'success' => true,
+                'access_resent' => true,
+                'removed_keys' => $resentKeys,
+                'cart' => $this->buildCartPayload(),
+                'message' => 'Existing digital access was emailed to the original purchaser. No new charge was made for those books. Review your remaining cart before paying.',
+            ]);
         }
 
         $shippingFee = 0.00;
@@ -337,6 +401,13 @@ class CartController extends Controller
             $fulfillmentStatus = 'awaiting_collection';
         } else {
             $fulfillmentStatus = 'none';
+        }
+
+        if (!$isFreeOnly && app(RepeatPurchasePolicy::class)->hasReachedPaidOrderLimit($request->email)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The purchase limit for this email has been reached. Please contact support.',
+            ], 422);
         }
 
         // Verify gateway availability before writing an order or clearing the cart.
@@ -443,6 +514,17 @@ class CartController extends Controller
         ]);
     }
 
+    /** Count ALL physical units and each digital line as one unit. */
+    private function cartUnits(array $cart): int
+    {
+        $total = 0;
+        foreach ($cart as $entry) {
+            $total += ($entry['edition'] ?? '') === 'digital'
+                ? 1 : max(0, (int) ($entry['quantity'] ?? 0));
+        }
+        return $total;
+    }
+
     protected function expectedCountryForRegion(string $regionKey, string $label): ?string
     {
         $lowerKey = strtolower($regionKey);
@@ -500,7 +582,7 @@ class CartController extends Controller
                 continue;
             }
 
-            $quantity = $edition === 'digital' ? 1 : max(1, min(20, (int) ($entry['quantity'] ?? 1)));
+            $quantity = $edition === 'digital' ? 1 : max(1, min(30, (int) ($entry['quantity'] ?? 1)));
             $isFree = (bool) $book->is_free;
             $unitPrice = $isFree
                 ? 0.0

@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Services\PaymentService;
 use App\Services\PhoneService;
+use App\Services\RepeatPurchasePolicy;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -38,6 +39,7 @@ class PaymentController extends Controller
             'phone' => 'nullable|string|max:50',
             'gateway' => 'nullable|string|in:payfast,yoco',
             'delivery_type' => 'nullable|in:digital,hardcopy',
+            'quantity' => 'nullable|integer|min:1|max:30',
             'cf-turnstile-response' => ['bail', 'required', new Turnstile],
         ]);
 
@@ -52,17 +54,13 @@ class PaymentController extends Controller
                 'errors'  => $validator->errors(),
             ], 422);
         }
-        $gatewayName = $this->paymentService->resolveCustomerGateway($request->input('gateway'));
-        if ($gatewayName === null) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Please choose an available payment provider.',
-                'field' => 'gateway',
-            ], 422);
-        }
         $book = Book::findOrFail($request->book_id);
-
         $deliveryType = $request->input('delivery_type', 'digital');
+        $quantity = $deliveryType === 'hardcopy' ? (int) $request->input('quantity', 1) : 1;
+        $policy = app(RepeatPurchasePolicy::class);
+        if ($quantity > $policy->maxUnits()) {
+            return response()->json(['success' => false, 'message' => 'The order quantity limit has been exceeded.'], 422);
+        }
 
         // ─── VALIDATE BOOK IS PURCHASABLE ───
         if ($book->is_free) {
@@ -75,6 +73,49 @@ class PaymentController extends Controller
 
         if ($deliveryType === 'digital' && $book->price <= 0) {
             return response()->json(['success' => false, 'message' => 'Invalid book price.'], 400);
+        }
+
+        if ($deliveryType === 'digital') {
+            $access = $policy->activeDigitalAccess($request->email, $book);
+            if ($access) {
+                try {
+                    if (!$policy->resendDigitalAccess($access, $book)) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Digital access reminders are temporarily limited. No payment was started.',
+                        ], 429);
+                    }
+                } catch (Throwable $e) {
+                    Log::warning('Existing digital access reminder could not be sent', [
+                        'failure_class' => class_basename($e),
+                    ]);
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'The existing access reminder could not be emailed. No payment was started.',
+                    ], 503);
+                }
+                return response()->json([
+                    'success' => true,
+                    'access_resent' => true,
+                    'message' => 'Your existing digital access link was emailed to the original purchaser. No new payment was started.',
+                ]);
+            }
+        }
+
+        if ($policy->hasReachedPaidOrderLimit($request->email)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The purchase limit for this email has been reached. Please contact support.',
+            ], 422);
+        }
+
+        $gatewayName = $this->paymentService->resolveCustomerGateway($request->input('gateway'));
+        if ($gatewayName === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Please choose an available payment provider.',
+                'field' => 'gateway',
+            ], 422);
         }
 
         // ─── HARDCOPY VALIDATION ───
@@ -157,16 +198,17 @@ class PaymentController extends Controller
 
         // ─── CALCULATE TOTAL ───
         $basePrice = $deliveryType === 'hardcopy' ? $hardcopyPrice : (float) $book->price;
-        $totalAmount = $basePrice + $shippingFee;
-  
+        $totalAmount = round($basePrice * $quantity + $shippingFee, 2);
+
         $result = $this->paymentService->initiatePayment($book, [
             'name' => $request->name,
             'email' => $validatedEmail['email'],
             'phone' => $validatedPhone['formatted'],
             'amount' => $totalAmount,
+            'quantity' => $quantity,
             'delivery_type' => $deliveryType,
             'shipping_fee' => $shippingFee,
-            'hardcopy_price' => $hardcopyPrice,
+            'hardcopy_price' => $deliveryType === 'hardcopy' ? $basePrice * $quantity : null,
             'address' => $addressData,
         ], $gatewayName);
 

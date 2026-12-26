@@ -371,6 +371,10 @@
                             </div>
                             {{-- ─── HARD COPY ADDRESS ─── --}}
                             <div class="library__hardcopy" id="hardcopyFields" hidden>
+                                <div class="library__field">
+                                    <label for="buy_quantity">Hard Copy Quantity (maximum 30 per checkout)</label>
+                                    <input type="number" id="buy_quantity" name="quantity" min="1" max="30" step="1" value="1" required>
+                                </div>
                                 <p class="library__hardcopy-title"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Delivery Address</p>
                                 <div class="library__field">
                                     <label for="delivery_region">Delivery Region</label>
@@ -456,6 +460,7 @@
                     @endif
                     <div class="library__cart-list" id="libraryCartList"></div>
                     <p class="library__cart-empty" id="libraryCartEmpty">Your cart is empty. Add paid books or free resources to request them together.</p>
+                    <p class="library__turnstile-note" id="cartAccessNotice" role="status" aria-live="polite" hidden></p>
                     <div class="library__draft-recovery" id="cartDraftRecovery" hidden>
                         <strong>Saved book selections found</strong>
                         <p>These items were saved in this browser for up to 48 hours. They are not a payment or an order. Restoring will create an editable cart, not resume or cancel an earlier payment. <strong>If you may have paid, check your bank and order status before another checkout.</strong></p>
@@ -587,8 +592,8 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ secure_asset('js/v160/cart-draft.js') }}?v=34"></script>
-    <script src="{{ secure_asset('js/v160/library.js') }}?v=34"></script>
+    <script src="{{ secure_asset('js/v160/cart-draft.js') }}?v=37"></script>
+    <script src="{{ secure_asset('js/v160/library.js') }}?v=37"></script>
 @endpush
 
 @push('schema')

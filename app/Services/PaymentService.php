@@ -149,8 +149,8 @@ class PaymentService
             'book_id'        => $book->id,
             'title'          => $book->title,
             'edition'        => $deliveryType === 'hardcopy' ? 'hardcopy' : 'digital',
-            'quantity'       => 1,
-            'unit_price'     => $deliveryType === 'hardcopy' ? ($hardcopyPrice ?? (float) $book->price) : (float) $book->price,
+            'quantity'       => $deliveryType === 'hardcopy' ? max(1, (int) ($buyerData['quantity'] ?? 1)) : 1,
+            'unit_price'     => $deliveryType === 'hardcopy' ? ($hardcopyPrice / max(1, (int) ($buyerData['quantity'] ?? 1))) : (float) $book->price,
             'is_free'        => false,
             'download_token' => $deliveryType === 'digital' ? $order->download_token : null,
         ]);

@@ -276,6 +276,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const digitalEdition = document.getElementById('libraryEditionDigital');
     const hardEdition = document.getElementById('libraryEditionHard');
     const hardcopyFields = document.getElementById('hardcopyFields');
+    const hardcopyQuantity = document.getElementById('buy_quantity');
     const orderSummary = document.getElementById('orderSummary');
     const summaryBookPrice = document.getElementById('summaryBookPrice');
     const summaryShipping = document.getElementById('summaryShipping');
@@ -323,9 +324,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
         if (isHard) {
             syncCountryForRegion(regionSelect, countryInput);
+            const count = Math.max(1, Math.min(30, parseInt(hardcopyQuantity.value, 10) || 1));
             const shipping = getShippingFee();
-            const total = book.hardcopyPrice + shipping;
-            summaryBookPrice.textContent = fmt(book.hardcopyPrice);
+            const copiesTotal = book.hardcopyPrice * count;
+            const total = copiesTotal + shipping;
+            summaryBookPrice.textContent = fmt(copiesTotal) + ' (' + count + ' copies)';
             summaryShipping.textContent = fmt(shipping);
             summaryTotal.textContent = fmt(total);
             summaryDeliveryDays.textContent = getShippingDays();
@@ -358,6 +361,10 @@ document.addEventListener('DOMContentLoaded', function() {
             updateSummary();
         });
     }
+    if (hardcopyQuantity) {
+        hardcopyQuantity.addEventListener('input', updateSummary);
+        hardcopyQuantity.addEventListener('change', updateSummary);
+    }
     document.getElementById('libraryBuyBtn').addEventListener('click', function() {
         updateSummary();
         showStep('checkout');
@@ -377,6 +384,7 @@ document.addEventListener('DOMContentLoaded', function() {
         book.hasHardcopy = data.hardcopy === '1';
         book.priceLabel = data.priceLabel;
         book.edition = book.hasDigital ? 'digital' : 'hard';
+        hardcopyQuantity.value = '1';
         bookIdInput.value = data.bookId;
         document.getElementById('libraryBookTitle').textContent = data.title;
         document.getElementById('libraryBookSub').textContent = data.subtitle || '';
@@ -456,6 +464,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 window.location.href = data.redirect_url;
                 return;
             }
+            if (data.success && data.access_resent) {
+                messageDiv.textContent = data.message || 'Your original digital link was emailed. No payment was started.';
+                messageDiv.setAttribute('role', 'status');
+                return;
+            }
             if (data.field === 'phone' || data.field === 'email') {
                 const input = document.getElementById('buyer_' + data.field);
                 if (input) {
@@ -498,6 +511,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const cartBtnText = document.getElementById('cartBtnText');
     const cartBtnLoader = document.getElementById('cartBtnLoader');
     const cartMessageEl = document.getElementById('cartMessage');
+    const cartAccessNotice = document.getElementById('cartAccessNotice');
     const cartGatewayFieldset = document.getElementById('cartPaymentGateways');
     const cartGatewayUnavailable = document.getElementById('cartGatewayUnavailable');
     const cartGatewayInputs = cartForm ? cartForm.querySelectorAll('input[name="gateway"]') : [];
@@ -648,6 +662,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (res.success) {
                         renderCart(res.cart);
                         if (cartDraft) cartDraft.changed(res.cart, key);
+                    } else if (res.message) {
+                        showFormError(cartMessageEl, res.message);
                     }
                 });
                 return;
@@ -671,7 +687,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     document.getElementById('libraryBookAddCart')?.addEventListener('click', function() {
         if (!book.id) return;
-        addToCart(book.id, book.edition === 'hard' ? 'hardcopy' : 'digital', 1, true);
+        addToCart(book.id, book.edition === 'hard' ? 'hardcopy' : 'digital',
+            book.edition === 'hard' ? parseInt(hardcopyQuantity.value, 10) || 1 : 1, true);
     });
 
     resAddHardcopy?.addEventListener('click', function() {
@@ -713,6 +730,19 @@ document.addEventListener('DOMContentLoaded', function() {
             })
             .then(function(r) { return r.json(); })
             .then(function(data) {
+                if (data.access_resent && data.cart) {
+                    renderCart(data.cart);
+                    if (cartDraft) {
+                        (data.removed_keys || []).forEach(function(key) {
+                            cartDraft.changed(data.cart, key);
+                        });
+                    }
+                    if (cartAccessNotice) {
+                        cartAccessNotice.hidden = false;
+                        cartAccessNotice.textContent = data.message;
+                    }
+                    return;
+                }
                 if (data.success && data.redirect_url) {
                     if (cartDraft) cartDraft.checkout(data);
                     redirecting = true;
